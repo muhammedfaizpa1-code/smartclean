@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Register - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="text-center mb-5">
+                <img src="{% static 'images/cleaning-logo.svg' %}" alt="SmartClean Logo" style="width: 80px; height: 80px; filter: brightness(0) saturate(100%) invert(18%) sepia(44%) saturate(1352%) hue-rotate(87deg) brightness(95%) contrast(89%);">
+                <h1 class="display-5 fw-bold text-primary mt-3">Join SmartClean</h1>
+                <p class="lead text-muted">Choose how you'd like to get started with SmartClean</p>
+            </div>
+            
+            <div class="row g-4">
+                <!-- Customer Registration -->
+                <div class="col-md-6">
+                    <div class="card registration-card border-0 shadow-lg h-100">
+                        <div class="card-body text-center p-5">
+                            <div class="registration-icon bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width: 80px; height: 80px;">
+                                <i class="fas fa-home fa-2x"></i>
+                            </div>
+                            <h3 class="fw-bold text-primary mb-3">I'm a Customer</h3>
+                            <p class="text-muted mb-4">Book professional cleaning services for your home. Get instant quotes, schedule cleanings, and manage your bookings online.</p>
+                            
+                            <ul class="list-unstyled text-start mb-4">
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Book cleaning services online</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Choose from multiple service types</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Track your bookings</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Rate and review cleaners</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Secure online payments</li>
+                            </ul>
+                            
+                            <a href="{% url 'accounts:customer_signup' %}" class="btn btn-primary btn-lg w-100">
+                                <i class="fas fa-user-plus me-2"></i>Sign Up as Customer
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Worker Registration -->
+                <div class="col-md-6">
+                    <div class="card registration-card border-0 shadow-lg h-100">
+                        <div class="card-body text-center p-5">
+                            <div class="registration-icon bg-secondary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width: 80px; height: 80px;">
+                                <i class="fas fa-broom fa-2x"></i>
+                            </div>
+                            <h3 class="fw-bold text-secondary mb-3">I'm a Cleaner</h3>
+                            <p class="text-muted mb-4">Join our team of professional cleaners. Manage your schedule, track earnings, and build your reputation with customer reviews.</p>
+                            
+                            <ul class="list-unstyled text-start mb-4">
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Flexible work schedule</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Manage job assignments</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Track your earnings</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Build customer relationships</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Professional support</li>
+                            </ul>
+                            
+                            <a href="{% url 'accounts:worker_signup' %}" class="btn btn-secondary btn-lg w-100">
+                                <i class="fas fa-briefcase me-2"></i>Sign Up as Cleaner
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-5">
+                <p class="text-muted">Already have an account?</p>
+                <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.registration-card {
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+    cursor: pointer;
+}
+
+.registration-card:hover {
+    transform: translateY(-10px);
+    border-color: var(--primary-color);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15) !important;
+}
+
+.registration-icon {
+    transition: all 0.3s ease;
+}
+
+.registration-card:hover .registration-icon {
+    transform: scale(1.1);
+}
+
+.registration-card:hover .btn {
+    transform: scale(1.05);
+}
+</style>
+{% endblock %}

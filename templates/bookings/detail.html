@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Booking Details - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-file-alt me-2"></i>Booking #{{ booking.id }}
+                        </h4>
+                        <span class="booking-status status-{{ booking.status }}">
+                            {{ booking.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body-modern">
+                    <div class="row g-4">
+                        <!-- Service Details -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold text-primary mb-3">Service Details</h6>
+                            <div class="detail-item mb-2">
+                                <strong>Service:</strong> {{ booking.service.name }}
+                            </div>
+                            <div class="detail-item mb-2">
+                                <strong>Date:</strong> {{ booking.scheduled_date|date:"M d, Y" }}
+                            </div>
+                            <div class="detail-item mb-2">
+                                <strong>Area:</strong> {{ booking.house_area }} sq ft
+                            </div>
+                            <div class="detail-item mb-2">
+                                <strong>Rooms:</strong> {{ booking.number_of_rooms }}
+                            </div>
+                        </div>
+                        
+                        <!-- Customer/Worker Info -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold text-primary mb-3">
+                                {% if user.user_type == 'customer' %}Worker{% else %}Customer{% endif %} Information
+                            </h6>
+                            {% if user.user_type == 'customer' and booking.worker %}
+                                <div class="detail-item mb-2">
+                                    <strong>Name:</strong> {{ booking.worker.get_full_name }}
+                                </div>
+                                <div class="detail-item mb-2">
+                                    <strong>Phone:</strong> {{ booking.worker.phone|default:"Not provided" }}
+                                </div>
+                            {% elif user.user_type != 'customer' %}
+                                <div class="detail-item mb-2">
+                                    <strong>Name:</strong> {{ booking.customer.get_full_name }}
+                                </div>
+                                <div class="detail-item mb-2">
+                                    <strong>Phone:</strong> {{ booking.customer.phone|default:"Not provided" }}
+                                </div>
+                                <div class="detail-item mb-2">
+                                    <strong>Email:</strong> {{ booking.customer.email }}
+                                </div>
+                            {% else %}
+                                <p class="text-muted">Worker will be assigned soon</p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Address -->
+                        <div class="col-12">
+                            <h6 class="fw-bold text-primary mb-3">Service Address</h6>
+                            <div class="address-card p-3 bg-light rounded">
+                                <div class="detail-item mb-1">
+                                    <strong>{{ booking.service_address.label }}</strong>
+                                </div>
+                                <div class="detail-item">
+                                    {{ booking.service_address.full_address }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Additional Services -->
+                        {% if booking.additional_services.exists %}
+                        <div class="col-12">
+                            <h6 class="fw-bold text-primary mb-3">Additional Services</h6>
+                            <div class="row g-2">
+                                {% for service in booking.additional_services.all %}
+                                <div class="col-md-6">
+                                    <div class="additional-service-item p-2 bg-light rounded">
+                                        {{ service.name }} (+₹{{ service.price }})
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Special Instructions -->
+                        {% if booking.special_instructions %}
+                        <div class="col-12">
+                            <h6 class="fw-bold text-primary mb-3">Special Instructions</h6>
+                            <div class="instructions-card p-3 bg-light rounded">
+                                {{ booking.special_instructions }}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Pricing -->
+                        <div class="col-12">
+                            <h6 class="fw-bold text-primary mb-3">Pricing</h6>
+                            <div class="pricing-card p-3 bg-light rounded">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Total Amount:</span>
+                                    <span class="fw-bold">₹{{ booking.total_price }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Advance Payment (40%):</span>
+                                    <span class="text-success">₹{{ booking.booking_amount }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Remaining Amount (60%):</span>
+                                    <span class="text-warning">₹{{ booking.remaining_amount }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="text-center mt-4">
+                        {% if booking.needs_payment and user == booking.customer %}
+                            <a href="{% url 'payments:process' booking.pk %}" class="btn btn-success btn-lg">
+                                <i class="fas fa-credit-card me-2"></i>Pay Now
+                            </a>
+                        {% endif %}
+                        
+                        {% if booking.can_be_rescheduled and user == booking.customer %}
+                            <a href="{% url 'bookings:reschedule' booking.pk %}" class="btn btn-warning">
+                                <i class="fas fa-calendar-alt me-2"></i>Reschedule
+                            </a>
+                        {% endif %}
+                        
+                        {% if booking.can_be_cancelled and user == booking.customer %}
+                            <a href="{% url 'bookings:cancel' booking.pk %}" class="btn btn-danger">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        {% endif %}
+                        
+                        {% if booking.status == 'completed' and not booking.review and user == booking.customer %}
+                            <a href="{% url 'reviews:create' booking.pk %}" class="btn btn-warning">
+                                <i class="fas fa-star me-2"></i>Leave Review
+                            </a>
+                        {% endif %}
+                        
+                        <a href="{% url 'bookings:list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Bookings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

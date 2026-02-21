@@ -1,0 +1,410 @@
+{% extends 'base_worker.html' %}
+{% load static %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Section -->
+<div class="welcome-header mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="welcome-title">
+                Welcome back, {{ user.get_full_name|default:user.username }}! 
+                <span class="wave">👋</span>
+            </h1>
+            <p class="welcome-subtitle">Here's your work overview for today</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <div class="welcome-actions">
+                <a href="{% url 'bookings:list' %}" class="btn btn-primary">
+                    <i class="fas fa-briefcase me-2"></i>View Jobs
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card-modern">
+            <div class="stat-icon">
+                <i class="fas fa-briefcase"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">{{ assigned_jobs_count|default:0 }}</div>
+                <div class="stat-label">Active Jobs</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card-modern stat-card-secondary">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">
+                    {% with completed_count=0 %}
+                        {% for booking in assigned_bookings %}
+                            {% if booking.status == 'completed' %}
+                                {% if forloop.first %}1{% else %}{{ forloop.counter }}{% endif %}
+                            {% endif %}
+                        {% empty %}
+                            0
+                        {% endfor %}
+                    {% endwith %}
+                </div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card-modern stat-card-success">
+            <div class="stat-icon">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">
+                    ₹{% with total_earnings=0 %}
+                        {% for booking in assigned_bookings %}
+                            {% if booking.status == 'completed' %}
+                                {% widthratio booking.total_price 1 1 as booking_earnings %}
+                                {{ total_earnings|add:booking_earnings }}
+                            {% endif %}
+                        {% empty %}
+                            0
+                        {% endfor %}
+                    {% endwith %}
+                </div>
+                <div class="stat-label">This Month</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card-modern stat-card-warning">
+            <div class="stat-icon">
+                <i class="fas fa-star"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-number">
+                    {% load reviews_tags %}
+                    {% get_worker_rating user as worker_rating %}
+                    {% if worker_rating %}{{ worker_rating }}{% else %}--{% endif %}
+                </div>
+                <div class="stat-label">Rating</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Today's Schedule -->
+    <div class="col-lg-8">
+        <div class="modern-card">
+            <div class="card-header-modern">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-day me-2"></i>Today's Schedule
+                    </h4>
+                    <span class="badge bg-light text-dark">{{ assigned_bookings|length }} jobs</span>
+                </div>
+            </div>
+            <div class="card-body-modern">
+                {% if assigned_bookings %}
+                    <div class="job-list">
+                        {% for booking in assigned_bookings %}
+                        <div class="job-item border rounded p-3 mb-3">
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <h6 class="mb-0 me-3">{{ booking.service.name }}</h6>
+                                        <span class="badge bg-{{ booking.status|yesno:'success,warning,secondary' }}">
+                                            {{ booking.get_status_display }}
+                                        </span>
+                                    </div>
+                                    <p class="text-muted mb-1">
+                                        <i class="fas fa-user me-1"></i>
+                                        {{ booking.customer.get_full_name }}
+                                    </p>
+                                    <p class="text-muted mb-1">
+                                        <i class="fas fa-map-marker-alt me-1"></i>
+                                        {{ booking.service_address.street_address }}, {{ booking.service_address.city }}
+                                    </p>
+                                    <p class="text-muted mb-0">
+                                        <i class="fas fa-clock me-1"></i>
+                                        {{ booking.scheduled_date|date:"M d, Y" }}
+                                    </p>
+                                    {% if booking.status == 'completed' %}
+                                        {% for payment in booking.payments.all %}
+                                            {% if payment.amount == booking.remaining_amount and payment.status == 'pending' %}
+                                                <div class="mt-2">
+                                                    <span class="badge bg-warning">
+                                                        <i class="fas fa-exclamation-triangle me-1"></i>Payment Due: ₹{{ booking.remaining_amount }}
+                                                    </span>
+                                                </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-4 text-md-end">
+                                    <div class="job-price mb-2">
+                                        <strong>₹{{ booking.total_price }}</strong>
+                                    </div>
+                                    <div class="job-actions">
+                                        <a href="{% url 'bookings:detail' booking.pk %}" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye me-1"></i>View
+                                        </a>
+                                        {% if booking.status == 'confirmed' %}
+                                            <form method="post" action="{% url 'bookings:worker_update_status' booking.pk %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="status" value="in_progress">
+                                                <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Start this job?')">
+                                                    <i class="fas fa-play me-1"></i>Start
+                                                </button>
+                                            </form>
+                                        {% elif booking.status == 'in_progress' %}
+                                            <form method="post" action="{% url 'bookings:worker_update_status' booking.pk %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="status" value="completed">
+                                                <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('Mark this job as completed?')">
+                                                    <i class="fas fa-check me-1"></i>Complete
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <h5>No jobs scheduled</h5>
+                        <p class="text-muted">You don't have any jobs assigned for today. Check back later for new assignments.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions & Info -->
+    <div class="col-lg-4">
+        <div class="quick-actions-card">
+            <h4 class="fw-bold text-primary mb-4">
+                <i class="fas fa-bolt me-2"></i>Quick Actions
+            </h4>
+            
+            <div class="row g-3">
+                <div class="col-12">
+                    <a href="{% url 'bookings:list' %}" class="action-card action-card-primary">
+                        <div class="action-icon">
+                            <i class="fas fa-briefcase"></i>
+                        </div>
+                        <div class="action-content">
+                            <h6>My Jobs</h6>
+                            <p>View all assigned jobs</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-12">
+                    <a href="{% url 'reviews:list' %}" class="action-card action-card-warning">
+                        <div class="action-icon">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="action-content">
+                            <h6>My Reviews</h6>
+                            <p>Check customer feedback</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-12">
+                    <a href="{% url 'payments:history' %}" class="action-card action-card-success">
+                        <div class="action-icon">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="action-content">
+                            <h6>Earnings</h6>
+                            <p>Track your income</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-12">
+                    <a href="{% url 'accounts:profile' %}" class="action-card action-card-info">
+                        <div class="action-icon">
+                            <i class="fas fa-user-edit"></i>
+                        </div>
+                        <div class="action-content">
+                            <h6>Update Profile</h6>
+                            <p>Edit your information</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Summary -->
+        <div class="modern-card mt-4">
+            <div class="card-header-modern">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>This Month
+                </h5>
+            </div>
+            <div class="card-body-modern">
+                <div class="performance-stats">
+                    {% with total_bookings=assigned_bookings|length completed_bookings=0 %}
+                        {% for booking in assigned_bookings %}
+                            {% if booking.status == 'completed' %}
+                                {% with completed_bookings=completed_bookings|add:1 %}{% endwith %}
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <div class="stat-item mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Jobs Completed</span>
+                                <span class="fw-bold">{{ completed_bookings }}</span>
+                            </div>
+                            <div class="progress mt-1" style="height: 4px;">
+                                {% if total_bookings > 0 %}
+                                    {% widthratio completed_bookings total_bookings 100 as completion_percentage %}
+                                    <div class="progress-bar bg-success" style="width: {{ completion_percentage }}%"></div>
+                                {% else %}
+                                    <div class="progress-bar bg-success" style="width: 0%"></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endwith %}
+                    
+                    <div class="stat-item mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Customer Rating</span>
+                            <span class="fw-bold">
+                                {% load reviews_tags %}
+                                {% get_worker_rating user as worker_rating %}
+                                {% if worker_rating %}{{ worker_rating }}/5{% else %}--/5{% endif %}
+                            </span>
+                        </div>
+                        <div class="progress mt-1" style="height: 4px;">
+                            {% if worker_rating %}
+                                {% widthratio worker_rating 5 100 as rating_percentage %}
+                                <div class="progress-bar bg-warning" style="width: {{ rating_percentage }}%"></div>
+                            {% else %}
+                                <div class="progress-bar bg-warning" style="width: 0%"></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">On-Time Rate</span>
+                            <span class="fw-bold">
+                                {% if assigned_bookings %}
+                                    {% with total_jobs=assigned_bookings|length completed_jobs=0 %}
+                                        {% for booking in assigned_bookings %}
+                                            {% if booking.status == 'completed' %}
+                                                {% with completed_jobs=completed_jobs|add:1 %}{% endwith %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        {% if total_jobs > 0 %}
+                                            {% widthratio completed_jobs total_jobs 100 as on_time_rate %}
+                                            {{ on_time_rate }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    {% endwith %}
+                                {% else %}
+                                    100%
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="progress mt-1" style="height: 4px;">
+                            {% if assigned_bookings %}
+                                {% with total_jobs=assigned_bookings|length completed_jobs=0 %}
+                                    {% for booking in assigned_bookings %}
+                                        {% if booking.status == 'completed' %}
+                                            {% with completed_jobs=completed_jobs|add:1 %}{% endwith %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if total_jobs > 0 %}
+                                        {% widthratio completed_jobs total_jobs 100 as on_time_percentage %}
+                                        <div class="progress-bar bg-primary" style="width: {{ on_time_percentage }}%"></div>
+                                    {% else %}
+                                        <div class="progress-bar bg-primary" style="width: 100%"></div>
+                                    {% endif %}
+                                {% endwith %}
+                            {% else %}
+                                <div class="progress-bar bg-primary" style="width: 100%"></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tips for Workers -->
+        <div class="modern-card mt-4">
+            <div class="card-header-modern">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>Pro Tips
+                </h5>
+            </div>
+            <div class="card-body-modern">
+                <div class="tip-item mb-3">
+                    <div class="d-flex">
+                        <div class="tip-icon bg-primary text-white rounded-circle me-3" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-clock fa-sm"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Arrive on Time</h6>
+                            <small class="text-muted">Punctuality builds trust with customers.</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tip-item mb-3">
+                    <div class="d-flex">
+                        <div class="tip-icon bg-secondary text-white rounded-circle me-3" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-comments fa-sm"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Communicate</h6>
+                            <small class="text-muted">Keep customers informed about your progress.</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tip-item">
+                    <div class="d-flex">
+                        <div class="tip-icon bg-accent text-white rounded-circle me-3" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-star fa-sm"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Quality First</h6>
+                            <small class="text-muted">Attention to detail leads to better reviews.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateJobStatus(jobId, newStatus) {
+    if (confirm(`Are you sure you want to update this job status to "${newStatus.replace('_', ' ')}"?`)) {
+        // In a real application, this would make an AJAX call to update the status
+        WorkerDashboard.showSuccess(`Job status updated to ${newStatus.replace('_', ' ')}`);
+        
+        // Reload the page after a short delay to show updated status
+        setTimeout(() => {
+            window.location.reload();
+        }, 1500);
+    }
+}
+</script>
+{% endblock %}

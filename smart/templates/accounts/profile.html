@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Profile - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-edit me-2"></i>My Profile
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <!-- Profile Picture Section -->
+                        <div class="text-center mb-4">
+                            <div class="profile-picture-container">
+                                <div class="profile-picture-preview" id="profilePreview">
+                                    {% if user.profile_image %}
+                                        <img src="{{ user.profile_image.url }}" alt="Profile Picture">
+                                    {% else %}
+                                        <i class="fas fa-user fa-3x text-muted"></i>
+                                    {% endif %}
+                                    <div class="profile-picture-overlay">
+                                        <i class="fas fa-camera"></i>
+                                    </div>
+                                </div>
+                                <input type="file" id="id_profile_image" name="profile_image" class="profile-image-input" accept="image/*">
+                            </div>
+                            <small class="text-muted">Click to change profile picture</small>
+                            {% if form.profile_image.errors %}
+                                <div class="text-danger small mt-1">{{ form.profile_image.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
+                                {{ form.first_name }}
+                                {% if form.first_name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
+                                {{ form.last_name }}
+                                {% if form.last_name.errors %}
+                                    <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                    {{ form.email }}
+                                </div>
+                                {% if form.email.errors %}
+                                    <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="{{ form.phone.id_for_label }}" class="form-label">Phone Number</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                    {{ form.phone }}
+                                </div>
+                                {% if form.phone.errors %}
+                                    <div class="text-danger small mt-1">{{ form.phone.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Account Information (Read-only) -->
+                            <div class="col-md-6">
+                                <label class="form-label">Username</label>
+                                <input type="text" class="form-control" value="{{ user.username }}" readonly>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label class="form-label">Account Type</label>
+                                <input type="text" class="form-control" value="{{ user.role.name|title }}" readonly>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label class="form-label">Member Since</label>
+                                <input type="text" class="form-control" value="{{ user.date_joined|date:'M d, Y' }}" readonly>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label class="form-label">Last Login</label>
+                                <input type="text" class="form-control" value="{{ user.last_login|date:'M d, Y g:i A'|default:'Never' }}" readonly>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>Save Changes
+                            </button>
+                            <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary btn-lg ms-3">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Address Management Section -->
+            {% if user.user_type == 'customer' %}
+            <div class="modern-card mt-4">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-map-marker-alt me-2"></i>My Addresses
+                        </h5>
+                        <a href="{% url 'accounts:address_create' %}" class="btn btn-light btn-sm">
+                            <i class="fas fa-plus me-1"></i>Add Address
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body-modern">
+                    {% if addresses %}
+                        <div class="row g-3">
+                            {% for address in addresses %}
+                            <div class="col-md-6">
+                                <div class="card border {% if address.is_default %}border-primary{% endif %}">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="card-title mb-0">
+                                                {{ address.label }}
+                                                {% if address.is_default %}
+                                                    <span class="badge bg-primary ms-2">Default</span>
+                                                {% endif %}
+                                            </h6>
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li><a class="dropdown-item" href="{% url 'accounts:address_update' address.pk %}">
+                                                        <i class="fas fa-edit me-2"></i>Edit
+                                                    </a></li>
+                                                    {% if not address.is_default %}
+                                                    <li><a class="dropdown-item text-danger" href="{% url 'accounts:address_delete' address.pk %}">
+                                                        <i class="fas fa-trash me-2"></i>Delete
+                                                    </a></li>
+                                                    {% endif %}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        <p class="card-text small text-muted mb-0">
+                                            {{ address.full_address }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-map-marker-alt fa-3x text-muted mb-3"></i>
+                            <h6>No addresses added yet</h6>
+                            <p class="text-muted">Add an address to start booking cleaning services.</p>
+                            <a href="{% url 'accounts:address_create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Add Your First Address
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Security Section -->
+            <div class="modern-card mt-4">
+                <div class="card-header-modern">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>Account Security
+                    </h5>
+                </div>
+                <div class="card-body-modern">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <div class="security-icon bg-primary text-white rounded-circle me-3" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                                    <i class="fas fa-key"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">Password</h6>
+                                    <small class="text-muted">Keep your account secure</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-edit me-1"></i>Change Password
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add Bootstrap classes to form fields
+    const formFields = [
+        '{{ form.first_name.id_for_label }}',
+        '{{ form.last_name.id_for_label }}',
+        '{{ form.email.id_for_label }}',
+        '{{ form.phone.id_for_label }}'
+    ];
+    
+    formFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.classList.add('form-control');
+        }
+    });
+    
+    // Profile picture functionality
+    const profileInput = document.getElementById('id_profile_image');
+    const profilePreview = document.getElementById('profilePreview');
+    
+    if (profileInput && profilePreview) {
+        // Handle file input change
+        profileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Validate file type
+                if (!file.type.startsWith('image/')) {
+                    alert('Please select a valid image file.');
+                    this.value = '';
+                    return;
+                }
+                
+                // Validate file size (max 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('Please select an image smaller than 5MB.');
+                    this.value = '';
+                    return;
+                }
+                
+                // Preview the image
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    profilePreview.innerHTML = `
+                        <img src="${e.target.result}" alt="Profile Preview">
+                        <div class="profile-picture-overlay">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Allow clicking on preview to trigger file input
+        profilePreview.addEventListener('click', function() {
+            profileInput.click();
+        });
+    }
+});
+</script>
+
+<style>
+.profile-picture-container {
+    position: relative;
+    display: inline-block;
+}
+
+.profile-picture-preview {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 3px solid var(--gray-300);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--gray-100);
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.profile-picture-preview:hover {
+    border-color: var(--secondary-color);
+    transform: scale(1.05);
+}
+
+.profile-picture-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.profile-picture-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    font-size: 1.5rem;
+    border-radius: 50%;
+}
+
+.profile-picture-preview:hover .profile-picture-overlay {
+    opacity: 1;
+}
+
+.profile-image-input {
+    display: none;
+}
+</style>
+{% endblock %}

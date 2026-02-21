@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Bookings - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 fw-bold text-primary">My Bookings</h1>
+                    <p class="text-muted">Manage and track your cleaning service bookings</p>
+                </div>
+                {% if user.user_type == 'customer' %}
+                <div>
+                    <a href="{% url 'bookings:create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>New Booking
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Filters -->
+            <div class="modern-card mb-4">
+                <div class="card-body">
+                    <form method="get" class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label">Filter by Status</label>
+                            <select name="status" class="form-control">
+                                <option value="">All Statuses</option>
+                                {% for value, label in status_choices %}
+                                    <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Search</label>
+                            <input type="text" name="search" class="form-control" placeholder="Search bookings..." value="{{ search_query }}">
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-outline-primary me-2">
+                                <i class="fas fa-search me-1"></i>Filter
+                            </button>
+                            <a href="{% url 'bookings:list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Bookings List -->
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    {% if bookings %}
+                        <div class="booking-grid">
+                            {% for booking in bookings %}
+                            <div class="booking-card">
+                                <div class="booking-header">
+                                    <div class="booking-service">
+                                        {{ booking.service.name }}
+                                        <small class="text-muted d-block">#{{ booking.id }}</small>
+                                    </div>
+                                    <span class="booking-status status-{{ booking.status }}">
+                                        {{ booking.get_status_display }}
+                                    </span>
+                                </div>
+                                
+                                {% if user.user_type != 'customer' %}
+                                <div class="booking-customer">
+                                    <i class="fas fa-user me-1"></i>
+                                    {{ booking.customer.get_full_name }}
+                                </div>
+                                {% endif %}
+                                
+                                <div class="booking-details">
+                                    <div class="booking-date">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        {{ booking.scheduled_date|date:"M d, Y" }}
+                                    </div>
+                                </div>
+                                
+                                <div class="booking-location">
+                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                    {{ booking.service_address.street_address }}, {{ booking.service_address.city }}
+                                </div>
+                                
+                                {% if booking.worker %}
+                                <div class="booking-worker">
+                                    <i class="fas fa-user-tie me-1"></i>
+                                    Worker: {{ booking.worker.get_full_name }}
+                                </div>
+                                {% endif %}
+                                
+                                <div class="booking-footer">
+                                    <div class="booking-price">₹{{ booking.total_price }}</div>
+                                    <div class="booking-actions">
+                                        <a href="{% url 'bookings:detail' booking.pk %}" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        {% if booking.status == 'completed' and not booking.review and user.user_type == 'customer' %}
+                                            <a href="{% url 'reviews:create' booking.pk %}" class="btn btn-outline-warning btn-sm" title="Leave Review">
+                                                <i class="fas fa-star"></i>
+                                            </a>
+                                        {% endif %}
+                                        {% if booking.can_be_cancelled and user == booking.customer %}
+                                            <a href="{% url 'bookings:cancel' booking.pk %}" class="btn btn-outline-danger btn-sm" title="Cancel">
+                                                <i class="fas fa-times"></i>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if is_paginated %}
+                        <nav aria-label="Bookings pagination" class="mt-4">
+                            <ul class="pagination justify-content-center">
+                                {% if page_obj.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page=1{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">First</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">Previous</a>
+                                    </li>
+                                {% endif %}
+
+                                <li class="page-item active">
+                                    <span class="page-link">
+                                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                                    </span>
+                                </li>
+
+                                {% if page_obj.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">Next</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if current_status %}&status={{ current_status }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}">Last</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-calendar-times"></i>
+                            </div>
+                            <h5>No bookings found</h5>
+                            {% if search_query or current_status %}
+                                <p class="text-muted">Try adjusting your search criteria or filters.</p>
+                                <a href="{% url 'bookings:list' %}" class="btn btn-outline-primary">
+                                    <i class="fas fa-times me-2"></i>Clear Filters
+                                </a>
+                            {% else %}
+                                {% if user.user_type == 'customer' %}
+                                    <p class="text-muted">You haven't made any bookings yet. Book your first cleaning service!</p>
+                                    <a href="{% url 'bookings:create' %}" class="btn btn-primary">
+                                        <i class="fas fa-plus me-2"></i>Book Now
+                                    </a>
+                                {% else %}
+                                    <p class="text-muted">No bookings assigned to you yet.</p>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

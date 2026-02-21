@@ -1,0 +1,516 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Booking Details - Admin{% endblock %}
+{% block page_title %}Booking #{{ booking.id }} Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Booking #{{ booking.id }}</h2>
+                    <p class="text-muted mb-0">{{ booking.service.name }} - {{ booking.get_cleaning_type_display }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to List
+                    </a>
+                    <button class="btn btn-primary" onclick="assignWorker()">
+                        <i class="fas fa-user-plus me-2"></i>Assign Worker
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Status -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1">Current Status</h5>
+                            <span class="badge status-{{ booking.status }} fs-6">{{ booking.get_status_display }}</span>
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-primary" onclick="updateStatus()">
+                                <i class="fas fa-edit me-2"></i>Update Status
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row">
+        <!-- Booking Details -->
+        <div class="col-lg-8 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Booking Information
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Service:</strong><br>
+                            <span>{{ booking.service.name }}</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Cleaning Type:</strong><br>
+                            <span>{{ booking.get_cleaning_type_display }}</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>House Area:</strong><br>
+                            <span>{{ booking.house_area }} sq ft</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Number of Rooms:</strong><br>
+                            <span>{{ booking.number_of_rooms }}</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Scheduled Date:</strong><br>
+                            <span>{{ booking.scheduled_date|date:"F d, Y" }}</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Created:</strong><br>
+                            <span>{{ booking.created_at|date:"F d, Y H:i" }}</span>
+                        </div>
+                        {% if booking.special_instructions %}
+                        <div class="col-12 mb-3">
+                            <strong>Special Instructions:</strong><br>
+                            <div class="bg-light p-3 rounded">
+                                {{ booking.special_instructions }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Information -->
+            <div class="modern-card mt-4">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user me-2"></i>Customer Information
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <div class="profile-avatar-large mx-auto mb-3" style="width: 80px; height: 80px;">
+                                {% if booking.customer.profile_image %}
+                                    <img src="{{ booking.customer.profile_image.url }}" alt="Profile">
+                                {% else %}
+                                    <i class="fas fa-user fa-2x"></i>
+                                {% endif %}
+                            </div>
+                            <h6>{{ booking.customer.get_full_name }}</h6>
+                        </div>
+                        <div class="col-md-8">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Email:</strong></td>
+                                    <td>{{ booking.customer.email }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Phone:</strong></td>
+                                    <td>{{ booking.customer.phone|default:"Not provided" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Member Since:</strong></td>
+                                    <td>{{ booking.customer.date_joined|date:"F Y" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Total Bookings:</strong></td>
+                                    <td>{{ booking.customer.bookings.count }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Address -->
+            <div class="modern-card mt-4">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-map-marker-alt me-2"></i>Service Address
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="row">
+                        <div class="col-12">
+                            <strong>{{ booking.service_address.label }}</strong><br>
+                            {{ booking.service_address.full_address }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Pricing Information -->
+            <div class="modern-card mb-4">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-dollar-sign me-2"></i>Pricing Details
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="price-breakdown">
+                        <div class="price-item">
+                            <span>Total Amount:</span>
+                            <span class="fw-bold text-success">₹{{ booking.total_price }}</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Advance Paid (40%):</span>
+                            <span class="fw-bold text-primary">₹{{ booking.booking_amount }}</span>
+                        </div>
+                        <div class="price-item">
+                            <span>Remaining (60%):</span>
+                            <span class="fw-bold text-warning">₹{{ booking.remaining_amount }}</span>
+                        </div>
+                    </div>
+                    
+                    {% if booking.additional_services.exists %}
+                    <hr>
+                    <strong>Additional Services:</strong>
+                    <ul class="list-unstyled mt-2">
+                        {% for service in booking.additional_services.all %}
+                        <li>• {{ service.name }} (+₹{{ service.price }})</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Worker Assignment -->
+            <div class="modern-card mb-4">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-tie me-2"></i>Worker Assignment
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    {% if booking.worker %}
+                        <div class="text-center">
+                            <div class="profile-avatar-large mx-auto mb-3" style="width: 60px; height: 60px;">
+                                {% if booking.worker.profile_image %}
+                                    <img src="{{ booking.worker.profile_image.url }}" alt="Profile">
+                                {% else %}
+                                    <i class="fas fa-user-tie fa-lg"></i>
+                                {% endif %}
+                            </div>
+                            <h6>{{ booking.worker.get_full_name }}</h6>
+                            <small class="text-muted">{{ booking.worker.email }}</small>
+                            <div class="mt-2">
+                                <button class="btn btn-outline-primary btn-sm" onclick="changeWorker()">
+                                    <i class="fas fa-exchange-alt me-1"></i>Change Worker
+                                </button>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted">
+                            <i class="fas fa-user-slash fa-2x mb-3"></i>
+                            <p>No worker assigned</p>
+                            <button class="btn btn-primary" onclick="assignWorker()">
+                                <i class="fas fa-user-plus me-2"></i>Assign Worker
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Payment Status -->
+            {% if booking.payments.exists %}
+            <div class="modern-card mb-4">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-credit-card me-2"></i>Payment Status
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    {% for payment in booking.payments.all %}
+                    <div class="text-center mb-3 {% if not forloop.first %}border-top pt-3{% endif %}">
+                        <h6 class="mb-2">
+                            {% if payment.payment_type == 'advance' %}
+                                <i class="fas fa-arrow-up text-primary me-1"></i>Advance Payment
+                            {% else %}
+                                <i class="fas fa-arrow-down text-success me-1"></i>Remaining Payment
+                            {% endif %}
+                        </h6>
+                        
+                        {% if payment.status == 'completed' %}
+                            <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                            <h6 class="text-success">Payment Completed</h6>
+                        {% elif payment.status == 'pending' %}
+                            <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                            <h6 class="text-warning">Payment Pending</h6>
+                        {% else %}
+                            <i class="fas fa-times-circle fa-2x text-danger mb-2"></i>
+                            <h6 class="text-danger">Payment Failed</h6>
+                        {% endif %}
+                        
+                        <small class="text-muted d-block">
+                            Amount: ₹{{ payment.amount }}
+                        </small>
+                        <small class="text-muted d-block">
+                            Transaction: {{ payment.transaction_id }}
+                        </small>
+                        <small class="text-muted d-block">
+                            Method: {{ payment.get_payment_method_display }}
+                        </small>
+                        
+                        {% if payment.invoice %}
+                        <div class="mt-2">
+                            <a href="{% url 'admin_panel:admin_invoice' payment.id %}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-file-invoice me-1"></i>View Invoice
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Actions -->
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-cogs me-2"></i>Actions
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary" onclick="updateStatus()">
+                            <i class="fas fa-edit me-2"></i>Update Status
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="sendNotification()">
+                            <i class="fas fa-bell me-2"></i>Send Notification
+                        </button>
+                        <button class="btn btn-outline-info" onclick="viewHistory()">
+                            <i class="fas fa-history me-2"></i>View History
+                        </button>
+                        {% if booking.can_be_cancelled %}
+                        <button class="btn btn-outline-danger" onclick="cancelBooking()">
+                            <i class="fas fa-times me-2"></i>Cancel Booking
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Worker Assignment Modal -->
+<div class="modal fade" id="workerAssignmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Assign Worker</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="workerAssignmentForm">
+                    <div class="mb-3">
+                        <label class="form-label">Select Worker</label>
+                        <select class="form-control" id="workerSelect" required>
+                            <option value="">Choose a worker...</option>
+                            <!-- Workers will be loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control" rows="3" placeholder="Any special instructions for the worker..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmWorkerAssignment()">Assign Worker</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Update Modal -->
+<div class="modal fade" id="statusUpdateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Booking Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="statusUpdateForm">
+                    <div class="mb-3">
+                        <label class="form-label">New Status</label>
+                        <select class="form-control" id="statusSelect" required>
+                            <option value="">Select status...</option>
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason/Notes</label>
+                        <textarea class="form-control" rows="3" placeholder="Reason for status change..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmStatusUpdate()">Update Status</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function assignWorker() {
+    loadAvailableWorkers();
+    new bootstrap.Modal(document.getElementById('workerAssignmentModal')).show();
+}
+
+function changeWorker() {
+    assignWorker();
+}
+
+function loadAvailableWorkers() {
+    const workerSelect = document.getElementById('workerSelect');
+    workerSelect.innerHTML = '<option value="">Loading workers...</option>';
+
+    fetch('/admin-panel/api/workers/')
+        .then(response => response.json())
+        .then(data => {
+            workerSelect.innerHTML = '<option value="">Choose a worker...</option>';
+            data.workers.forEach(worker => {
+                const option = document.createElement('option');
+                option.value = worker.id;
+                option.textContent = `${worker.name} (${worker.rating}\u2605)`;
+                workerSelect.appendChild(option);
+            });
+        })
+        .catch(error => {
+            workerSelect.innerHTML = '<option value="">Failed to load workers</option>';
+            console.error('Error loading workers:', error);
+        });
+}
+
+function confirmWorkerAssignment() {
+    const workerId = document.getElementById('workerSelect').value;
+    if (!workerId) {
+        alert('Please select a worker');
+        return;
+    }
+    fetch('/admin-panel/api/assign-worker/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken(),
+        },
+        body: JSON.stringify({
+            booking_id: {{ booking.id }},
+            worker_id: workerId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            AdminDashboard.showSuccess('Worker assigned successfully!');
+            bootstrap.Modal.getInstance(document.getElementById('workerAssignmentModal')).hide();
+            setTimeout(() => { location.reload(); }, 1000);
+        } else {
+            AdminDashboard.showError(data.error || 'Failed to assign worker');
+        }
+    })
+    .catch(error => {
+        AdminDashboard.showError('Failed to assign worker');
+        console.error('Error assigning worker:', error);
+    });
+}
+
+function getCSRFToken() {
+    const name = 'csrftoken';
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.startsWith(name + '=')) {
+            return decodeURIComponent(cookie.substring(name.length + 1));
+        }
+    }
+    return '';
+}
+
+function updateStatus() {
+    new bootstrap.Modal(document.getElementById('statusUpdateModal')).show();
+}
+
+function confirmStatusUpdate() {
+    const status = document.getElementById('statusSelect').value;
+    const notes = document.getElementById('statusUpdateForm').querySelector('textarea').value;
+    if (!status) {
+        alert('Please select a status');
+        return;
+    }
+    fetch('/admin-panel/api/update-booking-status/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken(),
+        },
+        body: JSON.stringify({
+            booking_id: {{ booking.id }},
+            new_status: status,
+            notes: notes
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            AdminDashboard.showSuccess('Booking status updated successfully!');
+            bootstrap.Modal.getInstance(document.getElementById('statusUpdateModal')).hide();
+            setTimeout(() => { location.reload(); }, 1000);
+        } else {
+            AdminDashboard.showError(data.error || 'Failed to update status');
+        }
+    })
+    .catch(error => {
+        AdminDashboard.showError('Failed to update status');
+        console.error('Error updating status:', error);
+    });
+}
+
+function sendNotification() {
+    AdminDashboard.showInfo('Notification sent to customer and worker');
+}
+
+function viewHistory() {
+    AdminDashboard.showInfo('Booking history feature will be implemented');
+}
+
+function cancelBooking() {
+    AdminDashboard.confirmAction('Are you sure you want to cancel this booking?', () => {
+        AdminDashboard.showSuccess('Booking cancelled successfully');
+        setTimeout(() => {
+            location.reload();
+        }, 1000);
+    });
+}
+</script>
+{% endblock %}

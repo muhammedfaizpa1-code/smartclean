@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if object %}Edit Address{% else %}Add Address{% endif %} - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-map-marker-alt me-2"></i>
+                        {% if object %}Edit Address{% else %}Add New Address{% endif %}
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="{{ form.label.id_for_label }}" class="form-label">Address Label *</label>
+                                {{ form.label }}
+                                {% if form.label.errors %}
+                                    <div class="text-danger small mt-1">{{ form.label.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="{{ form.street_address.id_for_label }}" class="form-label">Street Address *</label>
+                                {{ form.street_address }}
+                                {% if form.street_address.errors %}
+                                    <div class="text-danger small mt-1">{{ form.street_address.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="{{ form.apartment_number.id_for_label }}" class="form-label">Apartment/Unit Number</label>
+                                {{ form.apartment_number }}
+                                {% if form.apartment_number.errors %}
+                                    <div class="text-danger small mt-1">{{ form.apartment_number.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="{{ form.city.id_for_label }}" class="form-label">City *</label>
+                                {{ form.city }}
+                                {% if form.city.errors %}
+                                    <div class="text-danger small mt-1">{{ form.city.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="{{ form.state.id_for_label }}" class="form-label">State *</label>
+                                {{ form.state }}
+                                {% if form.state.errors %}
+                                    <div class="text-danger small mt-1">{{ form.state.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="{{ form.postal_code.id_for_label }}" class="form-label">Postal Code *</label>
+                                {{ form.postal_code }}
+                                {% if form.postal_code.errors %}
+                                    <div class="text-danger small mt-1">{{ form.postal_code.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="{{ form.country.id_for_label }}" class="form-label">Country *</label>
+                                {{ form.country }}
+                                {% if form.country.errors %}
+                                    <div class="text-danger small mt-1">{{ form.country.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-12">
+                                <div class="form-check">
+                                    {{ form.is_default }}
+                                    <label class="form-check-label" for="{{ form.is_default.id_for_label }}">
+                                        Set as default address
+                                    </label>
+                                </div>
+                                {% if form.is_default.errors %}
+                                    <div class="text-danger small mt-1">{{ form.is_default.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>
+                                {% if object %}Update Address{% else %}Add Address{% endif %}
+                            </button>
+                            <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-lg ms-3">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add Bootstrap classes to form fields
+    const formFields = [
+        '{{ form.label.id_for_label }}',
+        '{{ form.street_address.id_for_label }}',
+        '{{ form.apartment_number.id_for_label }}',
+        '{{ form.city.id_for_label }}',
+        '{{ form.state.id_for_label }}',
+        '{{ form.postal_code.id_for_label }}',
+        '{{ form.country.id_for_label }}'
+    ];
+    
+    formFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.classList.add('form-control');
+        }
+    });
+    
+    // Add Bootstrap class to checkbox
+    const checkboxField = document.getElementById('{{ form.is_default.id_for_label }}');
+    if (checkboxField) {
+        checkboxField.classList.add('form-check-input');
+    }
+});
+</script>
+{% endblock %}

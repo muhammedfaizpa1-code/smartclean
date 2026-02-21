@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-credit-card me-2"></i>Complete Your Payment
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <!-- Booking Summary -->
+                    <div class="booking-summary mb-4 p-3 bg-light rounded">
+                        <h5 class="fw-bold text-primary mb-3">Booking Summary</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Service:</strong> {{ service.name }}</p>
+                                <p><strong>Date:</strong> {{ booking_data.scheduled_date }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Area:</strong> {{ booking_data.house_area }} sq ft</p>
+                                <p><strong>Rooms:</strong> {{ booking_data.number_of_rooms }}</p>
+                            </div>
+                        </div>
+                        
+                        {% if additional_services_list %}
+                        <div class="mt-3">
+                            <strong>Additional Services:</strong>
+                            <ul class="mb-0">
+                                {% for service in additional_services_list %}
+                                <li>{{ service.name }} (+₹{{ service.price }})</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Pricing Breakdown -->
+                    <div class="pricing-breakdown mb-4 p-3 bg-light rounded">
+                        <h5 class="fw-bold text-primary mb-3">Pricing Breakdown</h5>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Base Price:</span>
+                            <span>₹{{ base_price }}</span>
+                        </div>
+                        {% if additional_price > 0 %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Additional Services:</span>
+                            <span>₹{{ additional_price }}</span>
+                        </div>
+                        {% endif %}
+                        <hr>
+                        <div class="d-flex justify-content-between mb-2 fw-bold">
+                            <span>Total Amount:</span>
+                            <span>₹{{ total_price }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-success">
+                            <span>Advance Payment (40%):</span>
+                            <span class="fw-bold">₹{{ payment_amount }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-warning">
+                            <span>Remaining (60%):</span>
+                            <span>Pay after service completion</span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Form -->
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <h5 class="fw-bold text-primary mb-3">Payment Method</h5>
+                        
+                        <div class="payment-methods mb-4">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="radio" name="payment_method" id="razorpay" value="razorpay" checked>
+                                <label class="form-check-label" for="razorpay">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-credit-card me-2 text-primary"></i>
+                                        <div>
+                                            <strong>Razorpay</strong>
+                                            <small class="d-block text-muted">Credit/Debit Card, UPI, Net Banking</small>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="payment_method" id="credit_card" value="credit_card">
+                                <label class="form-check-label" for="credit_card">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-credit-card me-2 text-secondary"></i>
+                                        <div>
+                                            <strong>Credit Card (Demo)</strong>
+                                            <small class="d-block text-muted">For testing purposes only</small>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Credit Card Fields (Hidden by default) -->
+                        <div id="card-fields" style="display: none;">
+                            <div class="row g-3 mb-4">
+                                <div class="col-12">
+                                    <label class="form-label">Card Number</label>
+                                    {{ form.card_number }}
+                                    {% if form.card_number.errors %}
+                                        <div class="text-danger small mt-1">{{ form.card_number.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Card Holder Name</label>
+                                    {{ form.card_holder_name }}
+                                    {% if form.card_holder_name.errors %}
+                                        <div class="text-danger small mt-1">{{ form.card_holder_name.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Expiry (MM/YY)</label>
+                                    {{ form.expiry }}
+                                    {% if form.expiry.errors %}
+                                        <div class="text-danger small mt-1">{{ form.expiry.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">CVV</label>
+                                    {{ form.cvv }}
+                                    {% if form.cvv.errors %}
+                                        <div class="text-danger small mt-1">{{ form.cvv.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger mt-2">{{ form.non_field_errors.0 }}</div>
+                        {% endif %}
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-success btn-lg" id="payButton">
+                                <i class="fas fa-lock me-2"></i>Pay ₹{{ payment_amount }} Securely
+                            </button>
+                            <p class="small text-muted mt-2">
+                                <i class="fas fa-shield-alt me-1"></i>Your payment is secure and encrypted
+                            </p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Razorpay Script -->
+{% if razorpay_available and razorpay_order_id %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const paymentMethodRadios = document.querySelectorAll('input[name="payment_method"]');
+    const cardFields = document.getElementById('card-fields');
+    const payButton = document.getElementById('payButton');
+    
+    // Toggle payment method fields
+    paymentMethodRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.value === 'credit_card') {
+                cardFields.style.display = 'block';
+            } else {
+                cardFields.style.display = 'none';
+            }
+        });
+    });
+    
+    // Handle form submission
+    document.querySelector('form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const selectedMethod = document.querySelector('input[name="payment_method"]:checked').value;
+        
+        if (selectedMethod === 'razorpay') {
+            // Razorpay payment
+            const options = {
+                "key": "{{ razorpay_key }}",
+                "amount": {{ amount_in_paise }},
+                "currency": "INR",
+                "name": "SmartClean",
+                "description": "Cleaning Service Payment",
+                "order_id": "{{ razorpay_order_id }}",
+                "handler": function (response) {
+                    // Send payment details to server
+                    fetch('/payments/razorpay/callback/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        },
+                        body: JSON.stringify({
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_signature: response.razorpay_signature,
+                            is_session_booking: true
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            window.location.href = data.redirect_url;
+                        } else {
+                            alert('Payment verification failed: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Payment processing error. Please try again.');
+                    });
+                },
+                "prefill": {
+                    "name": "{{ user.get_full_name }}",
+                    "email": "{{ user.email }}",
+                    "contact": "{{ user.phone }}"
+                },
+                "theme": {
+                    "color": "#3E7B27"
+                }
+            };
+            
+            const rzp = new Razorpay(options);
+            rzp.open();
+        } else {
+            // Credit card demo payment
+            this.submit();
+        }
+    });
+});
+</script>
+{% else %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const paymentMethodRadios = document.querySelectorAll('input[name="payment_method"]');
+    const cardFields = document.getElementById('card-fields');
+    
+    // Disable Razorpay if not available
+    const razorpayRadio = document.getElementById('razorpay');
+    if (razorpayRadio) {
+        razorpayRadio.disabled = true;
+        razorpayRadio.parentElement.classList.add('text-muted');
+        document.getElementById('credit_card').checked = true;
+        cardFields.style.display = 'block';
+    }
+    
+    // Toggle payment method fields
+    paymentMethodRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.value === 'credit_card') {
+                cardFields.style.display = 'block';
+            } else {
+                cardFields.style.display = 'none';
+            }
+        });
+    });
+
+    // Card number: only allow 16 digits, numeric only
+    const cardNumberInput = document.getElementById('{{ form.card_number.id_for_label }}');
+    if (cardNumberInput) {
+        cardNumberInput.setAttribute('maxlength', '16');
+        cardNumberInput.addEventListener('input', function(e) {
+            let value = cardNumberInput.value.replace(/[^0-9]/g, '');
+            if (value.length > 16) {
+                value = value.slice(0, 16);
+            }
+            cardNumberInput.value = value;
+        });
+    }
+
+    // Expiry: auto-insert / after 2 digits, only allow MM/YY, max 5 chars
+    const expiryInput = document.getElementById('{{ form.expiry.id_for_label }}');
+    if (expiryInput) {
+        expiryInput.setAttribute('maxlength', '5');
+        expiryInput.addEventListener('input', function(e) {
+            let value = expiryInput.value.replace(/[^0-9]/g, '');
+            if (value.length > 2) {
+                value = value.slice(0, 2) + '/' + value.slice(2, 4);
+            }
+            if (value.length > 5) {
+                value = value.slice(0, 5);
+            }
+            expiryInput.value = value;
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

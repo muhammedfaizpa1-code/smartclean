@@ -1,0 +1,208 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Update Booking - Admin{% endblock %}
+{% block page_title %}Update Booking #{{ booking.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Update Booking #{{ booking.id }}</h2>
+                    <p class="text-muted mb-0">{{ booking.service.name }} for {{ booking.customer.get_full_name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to List
+                    </a>
+                    <a href="{% url 'admin_panel:booking_detail' booking.id %}" class="btn btn-outline-primary">
+                        <i class="fas fa-eye me-2"></i>View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Form -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Booking Information
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <form method="post" id="bookingUpdateForm">
+                        {% csrf_token %}
+                        
+                        <!-- Current Status -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <strong>Current Status:</strong> 
+                                    <span class="badge status-{{ booking.status }} ms-2">{{ booking.get_status_display }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Status Update -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Update Status</label>
+                                <select name="status" class="form-control" required>
+                                    {% for value, label in form.fields.status.choices %}
+                                        <option value="{{ value }}" {% if value == booking.status %}selected{% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Assign Worker</label>
+                                <select name="worker" class="form-control">
+                                    <option value="">No worker assigned</option>
+                                    {% for worker in form.fields.worker.queryset %}
+                                        <option value="{{ worker.id }}" {% if worker.id == booking.worker.id %}selected{% endif %}>
+                                            {{ worker.get_full_name }} ({{ worker.email }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Booking Details (Read-only) -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Service</label>
+                                <input type="text" class="form-control" value="{{ booking.service.name }}" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">House Area</label>
+                                <input type="text" class="form-control" value="{{ booking.house_area }} sq ft" readonly>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Number of Rooms</label>
+                                <input type="text" class="form-control" value="{{ booking.number_of_rooms }}" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Scheduled Date</label>
+                                <input type="text" class="form-control" value="{{ booking.scheduled_date|date:'F d, Y' }}" readonly>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Total Price</label>
+                                <input type="text" class="form-control" value="₹{{ booking.total_price }}" readonly>
+                            </div>
+                        </div>
+
+                        <!-- Customer Information (Read-only) -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h5 class="mb-3">Customer Information</h5>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Customer Name</label>
+                                <input type="text" class="form-control" value="{{ booking.customer.get_full_name }}" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="text" class="form-control" value="{{ booking.customer.email }}" readonly>
+                            </div>
+                        </div>
+
+                        <!-- Service Address (Read-only) -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h5 class="mb-3">Service Address</h5>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Address</label>
+                                <textarea class="form-control" rows="2" readonly>{{ booking.service_address.full_address }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Special Instructions (Read-only) -->
+                        {% if booking.special_instructions %}
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <label class="form-label">Special Instructions</label>
+                                <textarea class="form-control" rows="3" readonly>{{ booking.special_instructions }}</textarea>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Admin Notes -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <label class="form-label">Admin Notes</label>
+                                <textarea name="admin_notes" class="form-control" rows="3" 
+                                          placeholder="Add any internal notes about this booking..."></textarea>
+                                <small class="form-text text-muted">These notes are only visible to administrators</small>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-secondary">
+                                            <i class="fas fa-times me-2"></i>Cancel
+                                        </a>
+                                    </div>
+                                    <div>
+                                        <button type="button" class="btn btn-outline-info me-2" onclick="sendNotification()">
+                                            <i class="fas fa-bell me-2"></i>Notify Customer
+                                        </button>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-2"></i>Update Booking
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function sendNotification() {
+    AdminDashboard.showInfo('Notification sent to customer.');
+}
+
+// Status change handler
+document.querySelector('select[name="status"]').addEventListener('change', function() {
+    const status = this.value;
+    const workerSelect = document.querySelector('select[name="worker"]');
+    
+    if (status === 'confirmed' && !workerSelect.value) {
+        AdminDashboard.showWarning('Consider assigning a worker when confirming the booking');
+    }
+    
+    if (status === 'completed') {
+        AdminDashboard.showInfo('Marking as completed will trigger payment collection for remaining amount');
+    }
+});
+
+// Worker assignment handler
+document.querySelector('select[name="worker"]').addEventListener('change', function() {
+    if (this.value) {
+        AdminDashboard.showInfo('Worker will be notified about the assignment');
+    }
+});
+</script>
+{% endblock %}

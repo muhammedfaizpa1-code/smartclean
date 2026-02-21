@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartClean - Professional Cleaning Services{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{% load static %}{% static 'images/logo.png' %}">
+    <link rel="shortcut icon" href="{% load static %}{% static 'images/logo.png' %}">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    {% load static %}
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'core:home' %}">
+                <img src="{% static 'images/cleaning-logo.svg' %}" alt="SmartClean Logo" class="navbar-logo me-2">
+                SmartClean
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Left side navigation links -->
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'core:home' %}">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'core:services' %}">Services</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'bookings:list' %}">My Bookings</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'core:about' %}">About</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'core:contact' %}">Contact</a>
+                    </li>
+                </ul>
+                
+                <!-- Right side user menu -->
+                <ul class="navbar-nav">
+                    {% if user.is_authenticated %}
+                        <!-- Notification Icon -->
+                        {% if user.user_type != 'admin' %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link notification-link position-relative" href="#" id="notificationDropdown" role="button" 
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-bell fa-lg"></i>
+                                <span class="notification-badge position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
+                                      id="notification-count" style="display: none;">0</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown">
+                                <li class="dropdown-header d-flex justify-content-between align-items-center">
+                                    <span>Notifications</span>
+                                    <a href="{% url 'notifications:list' %}" class="small text-decoration-none">View All</a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <div id="notification-preview" class="notification-preview-container">
+                                    <li class="dropdown-item text-center text-muted py-3">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>Loading...
+                                    </li>
+                                </div>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item text-center" href="{% url 'notifications:list' %}">
+                                        <i class="fas fa-bell me-2"></i>View All Notifications
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Profile Dropdown -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                <div class="profile-avatar me-2">
+                                    {% if user.profile_image %}
+                                        <img src="{{ user.profile_image.url }}" alt="Profile" class="rounded-circle">
+                                    {% else %}
+                                        <i class="fas fa-user-circle"></i>
+                                    {% endif %}
+                                </div>
+                                <span class="d-none d-md-inline">{{ user.first_name|default:user.username }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{% url 'accounts:dashboard' %}">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                    <i class="fas fa-user-edit me-2"></i>Profile
+                                </a></li>
+                                {% if user.user_type == 'customer' %}
+                                    <li><a class="dropdown-item" href="{% url 'bookings:create' %}">
+                                        <i class="fas fa-plus me-2"></i>New Booking
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{% url 'bookings:list' %}">
+                                        <i class="fas fa-list me-2"></i>My Bookings
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="{% url 'payments:history' %}">
+                                        <i class="fas fa-credit-card me-2"></i>Payment History
+                                    </a></li>
+                                {% endif %}
+                                {% if user.user_type == 'admin' %}
+                                    <li><a class="dropdown-item" href="{% url 'notifications:admin_list' %}">
+                                        <i class="fas fa-bell me-2"></i>All Notifications
+                                    </a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'accounts:logout' %}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:login' %}">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:register' %}">Register</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <img src="{% static 'images/cleaning-logo.svg' %}" alt="SmartClean Logo" class="footer-logo me-2">
+                        <h5 class="mb-0">SmartClean</h5>
+                    </div>
+                    <p>Professional cleaning services for your home. We make your space sparkle with our expert team and eco-friendly products.</p>
+                    <div class="social-links">
+                        <a href="#" class="me-3"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="me-3"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="me-3"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-6 mb-4">
+                    <h5>Services</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="#">Standard Cleaning</a></li>
+                        <li><a href="#">Deep Cleaning</a></li>
+                        <li><a href="#">Carpet Cleaning</a></li>
+                        <li><a href="#">Window Washing</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-md-6 mb-4">
+                    <h5>Company</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{% url 'core:about' %}">About Us</a></li>
+                        <li><a href="{% url 'core:contact' %}">Contact</a></li>
+                        <li><a href="#">Careers</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <h5>Contact Info</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-map-marker-alt me-2"></i>123 Clean Street, City, State 12345</li>
+                        <li><i class="fas fa-phone me-2"></i>(555) 123-4567</li>
+                        <li><i class="fas fa-envelope me-2"></i>info@smartclean.com</li>
+                        <li><i class="fas fa-clock me-2"></i>Mon-Sat: 8AM-6PM</li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="my-4">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0">&copy; 2024 SmartClean. All rights reserved.</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0">Made with <i class="fas fa-heart text-danger"></i> for clean homes</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    <!-- Notification Widget Script -->
+    {% if user.is_authenticated and user.user_type != 'admin' %}
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const notificationBadge = document.getElementById('notification-count');
+        const notificationPreview = document.getElementById('notification-preview');
+        const notificationDropdown = document.getElementById('notificationDropdown');
+        
+        // Load notification count and preview
+        function loadNotifications() {
+            fetch('/notifications/unread-count/')
+            .then(response => response.json())
+            .then(data => {
+                if (data.count > 0) {
+                    notificationBadge.textContent = data.count;
+                    notificationBadge.style.display = 'inline';
+                    notificationBadge.classList.add('notification-pulse');
+                } else {
+                    notificationBadge.style.display = 'none';
+                    notificationBadge.classList.remove('notification-pulse');
+                }
+            })
+            .catch(error => console.error('Error loading notification count:', error));
+        }
+        
+        // Load notification preview when dropdown is opened
+        notificationDropdown.addEventListener('show.bs.dropdown', function() {
+            notificationPreview.innerHTML = `
+                <li class="dropdown-item text-center text-muted py-3">
+                    <i class="fas fa-spinner fa-spin me-2"></i>Loading...
+                </li>
+            `;
+            
+            // Fetch recent notifications
+            fetch('/notifications/')
+            .then(response => response.text())
+            .then(html => {
+                // Parse the response to extract notifications
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const notifications = doc.querySelectorAll('.notification-item');
+                
+                if (notifications.length > 0) {
+                    let previewHTML = '';
+                    // Show only first 3 notifications in preview
+                    for (let i = 0; i < Math.min(3, notifications.length); i++) {
+                        const notification = notifications[i];
+                        const title = notification.querySelector('h6') ? notification.querySelector('h6').textContent.trim() : 'Notification';
+                        const message = notification.querySelector('p') ? notification.querySelector('p').textContent.trim() : '';
+                        const time = notification.querySelector('small') ? notification.querySelector('small').textContent.trim() : '';
+                        const isUnread = notification.classList.contains('unread');
+                        
+                        previewHTML += `
+                            <li class="notification-preview-item ${isUnread ? 'fw-bold' : ''}">
+                                <div class="notification-preview-title">${title}</div>
+                                <div class="notification-preview-message">${message.substring(0, 60)}${message.length > 60 ? '...' : ''}</div>
+                                <div class="notification-preview-time">${time}</div>
+                            </li>
+                        `;
+                    }
+                    notificationPreview.innerHTML = previewHTML;
+                } else {
+                    notificationPreview.innerHTML = `
+                        <li class="dropdown-item text-center text-muted py-3">
+                            <i class="fas fa-bell-slash me-2"></i>No notifications
+                        </li>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading notifications:', error);
+                notificationPreview.innerHTML = `
+                    <li class="dropdown-item text-center text-muted py-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Error loading notifications
+                    </li>
+                `;
+            });
+        });
+        
+        // Add click handler for notification preview items
+        notificationPreview.addEventListener('click', function(e) {
+            const previewItem = e.target.closest('.notification-preview-item');
+            if (previewItem) {
+                // Redirect to notifications page
+                window.location.href = '/notifications/';
+            }
+        });
+        
+        // Initial load
+        loadNotifications();
+        
+        // Refresh every 30 seconds
+        setInterval(loadNotifications, 30000);
+    });
+    </script>
+    {% endif %}
+    
+    {% block extra_js %}{% endblock %}
+    
+    <style>
+    /* Logo Styles */
+    .navbar-logo {
+        width: 24px;
+        height: 24px;
+        filter: brightness(0) invert(1); /* Makes the logo white */
+        transition: all 0.3s ease;
+    }
+    
+    .footer-logo {
+        width: 20px;
+        height: 20px;
+        filter: brightness(0) invert(1); /* Makes the logo white */
+    }
+    
+    .navbar-brand:hover .navbar-logo {
+        transform: scale(1.1);
+    }
+    
+    /* Notification Widget Styles */
+    .notification-badge {
+        font-size: 0.7rem;
+        min-width: 18px;
+        height: 18px;
+        line-height: 18px;
+    }
+    
+    .notification-dropdown {
+        width: 350px;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .notification-preview-container {
+        max-height: 250px;
+        overflow-y: auto;
+    }
+    
+    .notification-preview-item {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--gray-200);
+        transition: background-color 0.2s;
+        cursor: pointer;
+    }
+    
+    .notification-preview-item:hover {
+        background-color: var(--gray-100);
+    }
+    
+    .notification-preview-item:last-child {
+        border-bottom: none;
+    }
+    
+    .notification-preview-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+        color: var(--gray-800);
+        line-height: 1.3;
+    }
+    
+    .notification-preview-message {
+        font-size: 0.8rem;
+        color: var(--gray-600);
+        margin-bottom: 0.25rem;
+        line-height: 1.4;
+    }
+    
+    .notification-preview-time {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+    }
+    
+    .notification-preview-item.fw-bold .notification-preview-title {
+        color: var(--primary-color);
+    }
+    
+    /* Sticky Navbar Styles */
+    .navbar.sticky-top {
+        z-index: 1030;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 2px 20px rgba(0,0,0,0.15);
+    }
+    
+    /* Add padding to body to account for sticky navbar */
+    body {
+        padding-top: 0;
+    }
+    
+    /* Ensure main content doesn't get hidden behind sticky navbar */
+    main {
+        position: relative;
+        z-index: 1;
+    }
+    
+    @media (max-width: 768px) {
+        .notification-dropdown {
+            width: 300px;
+        }
+        
+        .navbar-logo {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .footer-logo {
+            width: 18px;
+            height: 18px;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .navbar-logo {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .footer-logo {
+            width: 16px;
+            height: 16px;
+        }
+    }
+    </style>
+</body>
+</html>

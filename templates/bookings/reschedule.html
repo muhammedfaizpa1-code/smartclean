@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reschedule Booking - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i>Reschedule Booking
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <!-- Booking Summary -->
+                    <div class="booking-summary mb-4 p-3 bg-light rounded">
+                        <h6 class="fw-bold text-primary mb-2">Current Booking</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Service:</strong> {{ booking.service.name }}</p>
+                                <p class="mb-1"><strong>Current Date:</strong> {{ booking.scheduled_date|date:"M d, Y" }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Worker:</strong> {{ booking.worker.get_full_name|default:"Not assigned yet" }}</p>
+                                <p class="mb-1"><strong>Amount:</strong> ₹{{ booking.total_price }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.scheduled_date.id_for_label }}" class="form-label">New Date *</label>
+                            {{ form.scheduled_date }}
+                            {% if form.scheduled_date.errors %}
+                                <div class="text-danger small mt-1">{{ form.scheduled_date.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="{{ form.reason.id_for_label }}" class="form-label">Reason for Rescheduling *</label>
+                            {{ form.reason }}
+                            {% if form.reason.errors %}
+                                <div class="text-danger small mt-1">{{ form.reason.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Note:</strong> Rescheduling may affect worker availability. We'll do our best to accommodate your new preferred date.
+                        </div>
+                        
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="fas fa-calendar-alt me-2"></i>Reschedule Booking
+                            </button>
+                            <a href="{% url 'bookings:detail' booking.pk %}" class="btn btn-outline-secondary btn-lg ms-3">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add Bootstrap classes to form fields
+    const dateField = document.getElementById('{{ form.scheduled_date.id_for_label }}');
+    if (dateField) {
+        dateField.classList.add('form-control');
+        // Set minimum date to today
+        const today = new Date().toISOString().split('T')[0];
+        dateField.setAttribute('min', today);
+    }
+    
+    const reasonField = document.getElementById('{{ form.reason.id_for_label }}');
+    if (reasonField) {
+        reasonField.classList.add('form-control');
+    }
+});
+</script>
+{% endblock %}

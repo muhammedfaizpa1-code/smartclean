@@ -1,0 +1,493 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Service Management - Admin{% endblock %}
+{% block page_title %}Service Management{% endblock %}
+
+{% block content %}
+<style>
+.nav-tabs {
+    border-bottom: 2px solid #dee2e6;
+    background: #f8f9fa;
+    border-radius: 0.5rem 0.5rem 0 0;
+    padding-left: 1rem;
+}
+.nav-tabs .nav-link {
+    color: #495057;
+    border: 1px solid transparent;
+    border-radius: 0.5rem 0.5rem 0 0;
+    margin-right: 0.25rem;
+    background: #e9ecef;
+    font-weight: 500;
+    transition: background 0.2s, color 0.2s;
+}
+.nav-tabs .nav-link.active {
+    color: #fff;
+    background: #3E7B27;
+    border-color: #85A947ff #fff;
+}
+</style>
+<div class="container-fluid">
+    <!-- Tab Navigation -->
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link active" href="{% url 'admin_panel:services' %}">Services</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'admin_panel:additional_services' %}">Additional Services</a>
+        </li>
+    </ul>
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Service Management</h2>
+                    <p class="text-muted mb-0">Manage cleaning services and pricing</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'admin_panel:add_service' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-plus me-2"></i>Add Service
+                    </a>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="stat-card-modern">
+                <div class="stat-icon">
+                    <i class="fas fa-broom"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_services|default:0 }}</div>
+                    <div class="stat-label">Total Services</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card-modern stat-card-success">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ active_services|default:0 }}</div>
+                    <div class="stat-label">Active Services</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card-modern stat-card-accent">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">
+                        {% for service in services %}
+                            {% if forloop.first %}{{ service.booking_count|default:0 }}{% endif %}
+                        {% empty %}0{% endfor %}
+                    </div>
+                    <div class="stat-label">Most Popular</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Services Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-list me-2"></i>All Services
+                        </h4>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-light btn-sm" onclick="exportServices()">
+                                <i class="fas fa-download me-1"></i>Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body-modern p-0">
+                    {% if services %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Service</th>
+                                        <th>Base Price</th>
+                                        <th>Per Room</th>
+                                        <th>Per Sq Ft</th>
+                                        <th>Bookings</th>
+                                        <th>Avg Rating</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for service in services %}
+                                    <tr>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">{{ service.name }}</div>
+                                                <small class="text-muted">{{ service.description|truncatechars:50 }}</small>
+                                            </div>
+                                        </td>
+                                        <td class="fw-bold text-success">₹{{ service.base_price }}</td>
+                                        <td>₹{{ service.price_per_room }}</td>
+                                        <td>₹{{ service.price_per_sqft }}</td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ service.booking_count|default:0 }}</span>
+                                        </td>
+                                        <td>
+                                            {% if service.avg_rating %}
+                                                <div class="d-flex align-items-center">
+                                                    <span class="me-1">{{ service.avg_rating|floatformat:1 }}</span>
+                                                    <i class="fas fa-star text-warning"></i>
+                                                </div>
+                                            {% else %}
+                                                <span class="text-muted">No ratings</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if service.is_active %}
+                                                <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" 
+                                                        onclick="editService({{ service.id }})" title="Edit Service">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-outline-warning" 
+                                                        onclick="toggleServiceStatus({{ service.id }}, {{ service.is_active|yesno:'false,true' }})" title="Toggle Status">
+                                                    <i class="fas fa-toggle-{% if service.is_active %}on{% else %}off{% endif %}"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state py-5">
+                            <div class="empty-icon">
+                                <i class="fas fa-broom"></i>
+                            </div>
+                            <h5>No Services Found</h5>
+                            <p class="text-muted">Create your first cleaning service to get started.</p>
+                            <a href="{% url 'admin_panel:add_service' %}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Add Service
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Service Stats Modal -->
+<div class="modal fade" id="serviceStatsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Service Statistics</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="serviceStatsContent">
+                <!-- Service stats will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Service Edit Modal -->
+<div class="modal fade" id="serviceEditModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Service</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="serviceEditContent">
+                <!-- Service edit form will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveServiceChanges()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentServiceId = null;
+
+function editService(serviceId) {
+    currentServiceId = serviceId;
+    const serviceEditContent = document.getElementById('serviceEditContent');
+    serviceEditContent.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+            <p class="mt-2">Loading service details...</p>
+        </div>
+    `;
+    const modal = new bootstrap.Modal(document.getElementById('serviceEditModal'));
+    modal.show();
+    fetch(`/admin-panel/api/services/${serviceId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                serviceEditContent.innerHTML = `<div class='alert alert-danger'>${data.error}</div>`;
+                return;
+            }
+            const service = data.service;
+            serviceEditContent.innerHTML = `
+                <form id="serviceEditForm">
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Service Name</label>
+                            <input type="text" class="form-control" name="name" value="${service.name}" required>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3" required>${service.description || ''}</textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Base Price (₹)</label>
+                            <input type="number" class="form-control" name="base_price" value="${service.base_price}" step="0.01" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Price per Room (₹)</label>
+                            <input type="number" class="form-control" name="price_per_room" value="${service.price_per_room}" step="0.01" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Price per Sq Ft (₹)</label>
+                            <input type="number" class="form-control" name="price_per_sqft" value="${service.price_per_sqft}" step="0.01" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-control" name="is_active" required>
+                                <option value="true" ${service.is_active ? 'selected' : ''}>Active</option>
+                                <option value="false" ${!service.is_active ? 'selected' : ''}>Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            `;
+        })
+        .catch(() => {
+            serviceEditContent.innerHTML = `<div class='alert alert-danger'>Failed to load service details.</div>`;
+        });
+}
+
+function saveServiceChanges() {
+    if (!currentServiceId) return;
+    const form = document.getElementById('serviceEditForm');
+    if (!form) return;
+    const formData = new FormData(form);
+    const data = {
+        name: formData.get('name'),
+        description: formData.get('description'),
+        base_price: formData.get('base_price'),
+        price_per_room: formData.get('price_per_room'),
+        price_per_sqft: formData.get('price_per_sqft'),
+        is_active: formData.get('is_active') === 'true',
+    };
+    fetch(`/admin-panel/api/services/${currentServiceId}/edit/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            AdminDashboard.showSuccess('Service updated successfully!');
+            bootstrap.Modal.getInstance(document.getElementById('serviceEditModal')).hide();
+            setTimeout(() => { location.reload(); }, 1000);
+        } else {
+            AdminDashboard.showError(data.error || 'Failed to update service.');
+        }
+    })
+    .catch(() => {
+        AdminDashboard.showError('Failed to update service.');
+    });
+}
+
+function viewServiceStats(serviceId) {
+    const serviceStatsContent = document.getElementById('serviceStatsContent');
+    serviceStatsContent.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+            <p class="mt-2">Loading service statistics...</p>
+        </div>
+    `;
+    const modal = new bootstrap.Modal(document.getElementById('serviceStatsModal'));
+    modal.show();
+    fetch(`/admin-panel/api/services/${serviceId}/stats/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                serviceStatsContent.innerHTML = `<div class='alert alert-danger'>${data.error}</div>`;
+                return;
+            }
+            const stats = data.stats;
+            serviceStatsContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h3>${stats.total_bookings}</h3>
+                                <p class="mb-0">Total Bookings</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h3>₹${stats.total_revenue}</h3>
+                                <p class="mb-0">Total Revenue</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <h3>${stats.avg_rating}</h3>
+                                <p class="mb-0">Average Rating</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h3>${stats.bookings_this_month}</h3>
+                                <p class="mb-0">This Month</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(() => {
+            serviceStatsContent.innerHTML = `<div class='alert alert-danger'>Failed to load service stats.</div>`;
+        });
+}
+
+function toggleServiceStatus(serviceId, isActive) {
+    const statusText = isActive ? 'deactivate' : 'activate';
+    AdminDashboard.confirmAction(`Are you sure you want to ${statusText} this service?`, () => {
+        fetch(`/admin-panel/api/services/${serviceId}/toggle-status/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                AdminDashboard.showSuccess(`Service ${statusText}d successfully!`);
+                setTimeout(() => { location.reload(); }, 1000);
+            } else {
+                AdminDashboard.showError(data.error || 'Failed to update status.');
+            }
+        })
+        .catch(() => {
+            AdminDashboard.showError('Failed to update status.');
+        });
+    });
+}
+
+function createService() {
+    const serviceEditContent = document.getElementById('serviceEditContent');
+    serviceEditContent.innerHTML = `
+        <form id="serviceCreateForm">
+            <div class="row">
+                <div class="col-12 mb-3">
+                    <label class="form-label">Service Name</label>
+                    <input type="text" class="form-control" name="name" required>
+                </div>
+                <div class="col-12 mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-control" name="description" rows="3" required></textarea>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Base Price (₹)</label>
+                    <input type="number" class="form-control" name="base_price" step="0.01" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Price per Room (₹)</label>
+                    <input type="number" class="form-control" name="price_per_room" step="0.01" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Price per Sq Ft (₹)</label>
+                    <input type="number" class="form-control" name="price_per_sqft" step="0.01" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Status</label>
+                    <select class="form-control" name="is_active" required>
+                        <option value="true" selected>Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    `;
+    new bootstrap.Modal(document.getElementById('serviceEditModal')).show();
+    // Change save button to create
+    const saveBtn = document.querySelector('#serviceEditModal .btn-primary');
+    if (saveBtn) {
+        saveBtn.textContent = 'Create Service';
+        saveBtn.onclick = saveNewService;
+    }
+}
+
+function saveNewService() {
+    const form = document.getElementById('serviceCreateForm');
+    if (!form) return;
+    const formData = new FormData(form);
+    const data = {
+        name: formData.get('name'),
+        description: formData.get('description'),
+        base_price: formData.get('base_price'),
+        price_per_room: formData.get('price_per_room'),
+        price_per_sqft: formData.get('price_per_sqft'),
+        is_active: formData.get('is_active') === 'true',
+    };
+    fetch('/admin-panel/api/services/create/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            AdminDashboard.showSuccess('Service created successfully!');
+            bootstrap.Modal.getInstance(document.getElementById('serviceEditModal')).hide();
+            setTimeout(() => { location.reload(); }, 1000);
+        } else {
+            AdminDashboard.showError(data.error || 'Failed to create service.');
+        }
+    })
+    .catch(() => {
+        AdminDashboard.showError('Failed to create service.');
+    });
+}
+
+function exportServices() {
+    AdminDashboard.showInfo('Exporting services data...');
+}
+</script>
+{% endblock %}

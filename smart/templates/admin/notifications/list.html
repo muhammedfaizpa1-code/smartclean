@@ -1,0 +1,663 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Notification Management - Admin{% endblock %}
+{% block page_title %}Notification Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Notification Management</h2>
+                    <p class="text-muted mb-0">Monitor and manage system notifications</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary" onclick="markAllAsRead()">
+                        <i class="fas fa-check-double me-2"></i>Mark All Read
+                    </button>
+                    <button class="btn btn-outline-danger" onclick="clearOldNotifications()">
+                        <i class="fas fa-trash me-2"></i>Clear Old
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="stat-card-modern">
+                <div class="stat-icon">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_notifications|default:0 }}</div>
+                    <div class="stat-label">Total Notifications</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card-modern stat-card-warning">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ unread_notifications|default:0 }}</div>
+                    <div class="stat-label">Unread</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card-modern stat-card-accent">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-day"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ today_notifications|default:0 }}</div>
+                    <div class="stat-label">Today</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Type</label>
+                            <select name="type" class="form-control">
+                                <option value="">All Types</option>
+                                {% for value, label in notification_types %}
+                                    <option value="{{ value }}" {% if current_type == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select name="read" class="form-control">
+                                <option value="">All Status</option>
+                                <option value="unread" {% if current_read == 'unread' %}selected{% endif %}>Unread</option>
+                                <option value="read" {% if current_read == 'read' %}selected{% endif %}>Read</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="date" class="form-control" value="{{ request.GET.date }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Search</label>
+                            <div class="input-group">
+                                <input type="text" name="search" class="form-control" 
+                                       placeholder="Title, message, user..." value="{{ search_query }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications List -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-bell me-2"></i>All Notifications
+                        </h4>
+                        <span class="badge bg-light text-dark">{{ notifications|length }} results</span>
+                    </div>
+                </div>
+                <div class="card-body-modern p-0">
+                    {% if notifications %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        
+                                        <th>Type</th>
+                                        <th>Recipient</th>
+                                        <th>Title</th>
+                                        <th>Message</th>
+                                        <th>Created</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for notification in notifications %}
+                                    <tr class="{% if not notification.is_read %}table-warning{% endif %}" data-notification-id="{{ notification.id }}">
+                                       
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <i class="{{ notification.get_icon }} me-2"></i>
+                                                <span class="badge bg-secondary">{{ notification.get_notification_type_display }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="profile-avatar me-2" style="width: 28px; height: 28px;">
+                                                    {% if notification.recipient.profile_image %}
+                                                        <img src="{{ notification.recipient.profile_image.url }}" alt="Profile">
+                                                    {% else %}
+                                                        <i class="fas fa-user"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">{{ notification.recipient.get_full_name }}</div>
+                                                    <small class="text-muted">{{ notification.recipient.email }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">{{ notification.title }}</div>
+                                            {% if notification.booking %}
+                                                <small class="text-muted">Booking #{{ notification.booking.id }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="text-truncate" style="max-width: 200px;">
+                                                {{ notification.message }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">{{ notification.created_at|date:"M d, Y" }}</div>
+                                                <small class="text-muted">{{ notification.created_at|time:"H:i" }}</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if notification.is_read %}
+                                                <span class="badge bg-success">Read</span>
+                                                {% if notification.read_at %}
+                                                    <small class="d-block text-muted">{{ notification.read_at|timesince }} ago</small>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="badge bg-warning">Unread</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" 
+                                                        onclick="viewNotification({{ notification.id }})" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                {% if not notification.is_read %}
+                                                    <button class="btn btn-outline-success" 
+                                                            onclick="markAsRead({{ notification.id }})" title="Mark as Read">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                {% endif %}
+                                                <button class="btn btn-outline-danger" 
+                                                        onclick="deleteNotification({{ notification.id }})" title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state py-5">
+                            <div class="empty-icon">
+                                <i class="fas fa-bell-slash"></i>
+                            </div>
+                            <h5>No Notifications Found</h5>
+                            <p class="text-muted">No notifications match your current filters.</p>
+                            <a href="{% url 'admin_panel:notifications' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-refresh me-2"></i>Clear Filters
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Details Modal -->
+<div class="modal fade" id="notificationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Notification Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="notificationDetails">
+                <!-- Notification details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" onclick="deleteCurrentNotification()">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentNotificationId = null;
+
+// Select all functionality
+document.getElementById('selectAll').addEventListener('change', function() {
+    const checkboxes = document.querySelectorAll('.notification-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = this.checked;
+    });
+});
+
+function viewNotification(notificationId) {
+    currentNotificationId = notificationId;
+    
+    // Show loading state
+    document.getElementById('notificationDetails').innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+            <p class="mt-2">Loading notification details...</p>
+        </div>
+    `;
+    
+    new bootstrap.Modal(document.getElementById('notificationModal')).show();
+    
+    // Fetch real notification details from API
+    fetch(`{% url 'admin_panel:notification_details' 0 %}`.replace('0', notificationId))
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const notification = data.notification;
+                document.getElementById('notificationDetails').innerHTML = `
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-bell fa-2x text-primary me-3"></i>
+                                <div>
+                                    <h5 class="mb-1">${notification.title}</h5>
+                                    <span class="badge bg-secondary">${notification.notification_type}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Recipient</label>
+                            <div class="d-flex align-items-center mt-1">
+                                <div class="profile-avatar me-2" style="width: 32px; height: 32px;">
+                                    ${notification.recipient.profile_image ? 
+                                        `<img src="${notification.recipient.profile_image}" alt="Profile" class="rounded-circle" style="width: 100%; height: 100%; object-fit: cover;">` : 
+                                        '<i class="fas fa-user"></i>'
+                                    }
+                                </div>
+                                <div>
+                                    <div class="fw-bold">${notification.recipient.name}</div>
+                                    <small class="text-muted">${notification.recipient.email}</small>
+                                    <div><span class="badge bg-info">${notification.recipient.role}</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Created</label>
+                            <div>${notification.created_at}</div>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label text-muted small">Message</label>
+                            <div class="bg-light p-3 rounded mt-1">
+                                ${notification.message}
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Priority</label>
+                            <div><span class="badge bg-${notification.priority_class}">${notification.priority}</span></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Status</label>
+                            <div>
+                                <span class="badge ${notification.is_read ? 'bg-success' : 'bg-warning'}">
+                                    ${notification.is_read ? 'Read' : 'Unread'}
+                                </span>
+                                ${notification.read_at ? `<small class="d-block text-muted">Read at: ${notification.read_at}</small>` : ''}
+                            </div>
+                        </div>
+                        ${notification.booking ? `
+                        <div class="col-12 mb-3">
+                            <label class="form-label text-muted small">Related Booking</label>
+                            <div class="bg-light p-3 rounded mt-1">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Booking #${notification.booking.id}</strong><br>
+                                        <small class="text-muted">${notification.booking.service_name}</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Status:</strong> <span class="badge bg-secondary">${notification.booking.status}</span><br>
+                                        <strong>Date:</strong> ${notification.booking.scheduled_date}<br>
+                                        <strong>Amount:</strong> ₹${notification.booking.total_price.toLocaleString()}
+                                    </div>
+                                </div>
+                                <a href="{% url 'admin_panel:booking_detail' 0 %}" class="btn btn-outline-primary btn-sm mt-2">
+                                    <i class="fas fa-external-link-alt me-1"></i>View Booking Details
+                                </a>
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${notification.payment ? `
+                        <div class="col-12 mb-3">
+                            <label class="form-label text-muted small">Related Payment</label>
+                            <div class="bg-light p-3 rounded mt-1">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Payment #${notification.payment.id}</strong><br>
+                                        <small class="text-muted">${notification.payment.transaction_id}</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Status:</strong> <span class="badge bg-secondary">${notification.payment.status}</span><br>
+                                        <strong>Amount:</strong> ₹${notification.payment.amount.toLocaleString()}
+                                    </div>
+                                </div>
+                                <a href="{% url 'admin_panel:admin_invoice' 0 %}" class="btn btn-outline-primary btn-sm mt-2" target="_blank">
+                                    <i class="fas fa-external-link-alt me-1"></i>View Invoice
+                                </a>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else {
+                document.getElementById('notificationDetails').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error loading notification details: ${data.error}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('notificationDetails').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error loading notification details. Please try again.
+                </div>
+            `;
+        });
+}
+
+function markAsRead(notificationId) {
+    fetch(`{% url 'admin_panel:api_notification_mark_read' 0 %}`.replace('0', notificationId), {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showSuccess(`Notification #${notificationId} marked as read`);
+            } else {
+                alert(`Notification #${notificationId} marked as read`);
+            }
+            // Update the row without refreshing
+            const row = document.querySelector(`tr[data-notification-id="${notificationId}"]`);
+            if (row) {
+                row.classList.remove('table-warning');
+                const statusCell = row.querySelector('td:nth-child(7)');
+                if (statusCell) {
+                    statusCell.innerHTML = '<span class="badge bg-success">Read</span>';
+                }
+            }
+        } else {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showError(data.error || 'Failed to mark notification as read');
+            } else {
+                alert(data.error || 'Failed to mark notification as read');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        if (typeof AdminDashboard !== 'undefined') {
+            AdminDashboard.showError('Error marking notification as read');
+        } else {
+            alert('Error marking notification as read');
+        }
+    });
+}
+
+function deleteNotification(notificationId) {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.confirmAction('Are you sure you want to delete this notification?', () => {
+            performDeleteNotification(notificationId);
+        });
+    } else {
+        if (confirm('Are you sure you want to delete this notification?')) {
+            performDeleteNotification(notificationId);
+        }
+    }
+}
+
+function performDeleteNotification(notificationId) {
+    fetch(`{% url 'admin_panel:api_notification_delete' 0 %}`.replace('0', notificationId), {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showSuccess('Notification deleted successfully');
+            } else {
+                alert('Notification deleted successfully');
+            }
+            // Remove the row from the table
+            const row = document.querySelector(`tr[data-notification-id="${notificationId}"]`);
+            if (row) {
+                row.remove();
+            }
+        } else {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showError(data.error || 'Failed to delete notification');
+            } else {
+                alert(data.error || 'Failed to delete notification');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        if (typeof AdminDashboard !== 'undefined') {
+            AdminDashboard.showError('Error deleting notification');
+        } else {
+            alert('Error deleting notification');
+        }
+    });
+}
+
+function deleteCurrentNotification() {
+    if (currentNotificationId) {
+        deleteNotification(currentNotificationId);
+        bootstrap.Modal.getInstance(document.getElementById('notificationModal')).hide();
+    }
+}
+
+function markAllAsRead() {
+    const selectedNotifications = document.querySelectorAll('.notification-checkbox:checked');
+    if (selectedNotifications.length === 0) {
+        if (typeof AdminDashboard !== 'undefined') {
+            AdminDashboard.showWarning('Please select at least one notification');
+        } else {
+            alert('Please select at least one notification');
+        }
+        return;
+    }
+    
+    const notificationIds = Array.from(selectedNotifications).map(checkbox => checkbox.value);
+    
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.confirmAction(`Mark ${selectedNotifications.length} notifications as read?`, () => {
+            performMarkMultipleAsRead(notificationIds);
+        });
+    } else {
+        if (confirm(`Mark ${selectedNotifications.length} notifications as read?`)) {
+            performMarkMultipleAsRead(notificationIds);
+        }
+    }
+}
+
+function performMarkMultipleAsRead(notificationIds) {
+    fetch('{% url "admin_panel:api_notifications_mark_multiple_read" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ notification_ids: notificationIds })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showSuccess(`${data.updated_count} notifications marked as read`);
+            } else {
+                alert(`${data.updated_count} notifications marked as read`);
+            }
+            // Update the UI
+            notificationIds.forEach(id => {
+                const row = document.querySelector(`tr[data-notification-id="${id}"]`);
+                if (row) {
+                    row.classList.remove('table-warning');
+                    const statusCell = row.querySelector('td:nth-child(7)');
+                    if (statusCell) {
+                        statusCell.innerHTML = '<span class="badge bg-success">Read</span>';
+                    }
+                    const checkbox = row.querySelector('.notification-checkbox');
+                    if (checkbox) {
+                        checkbox.checked = false;
+                    }
+                }
+            });
+            // Uncheck select all
+            document.getElementById('selectAll').checked = false;
+        } else {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showError(data.error || 'Failed to mark notifications as read');
+            } else {
+                alert(data.error || 'Failed to mark notifications as read');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        if (typeof AdminDashboard !== 'undefined') {
+            AdminDashboard.showError('Error marking notifications as read');
+        } else {
+            alert('Error marking notifications as read');
+        }
+    });
+}
+
+function clearOldNotifications() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.confirmAction('Are you sure you want to clear old read notifications (30+ days)?', () => {
+            performClearOldNotifications();
+        });
+    } else {
+        if (confirm('Are you sure you want to clear old read notifications (30+ days)?')) {
+            performClearOldNotifications();
+        }
+    }
+}
+
+function performClearOldNotifications() {
+    fetch('{% url "admin_panel:api_notifications_clear_old" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showSuccess(`${data.deleted_count} old notifications cleared successfully`);
+            } else {
+                alert(`${data.deleted_count} old notifications cleared successfully`);
+            }
+            // Refresh the page to update the list
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showError(data.error || 'Failed to clear old notifications');
+            } else {
+                alert(data.error || 'Failed to clear old notifications');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        if (typeof AdminDashboard !== 'undefined') {
+            AdminDashboard.showError('Error clearing old notifications');
+        } else {
+            alert('Error clearing old notifications');
+        }
+    });
+}
+
+// Auto-refresh every 30 seconds
+setInterval(() => {
+    // Only refresh if no modals are open
+    if (!document.querySelector('.modal.show')) {
+        const currentUrl = new URL(window.location);
+        if (!currentUrl.searchParams.has('auto_refresh')) {
+            currentUrl.searchParams.set('auto_refresh', '1');
+            fetch(currentUrl.toString())
+                .then(response => response.text())
+                .then(html => {
+                    // Update only the table content
+                    const parser = new DOMParser();
+                    const newDoc = parser.parseFromString(html, 'text/html');
+                    const newTable = newDoc.querySelector('.table-responsive');
+                    const currentTable = document.querySelector('.table-responsive');
+                    if (newTable && currentTable) {
+                        currentTable.innerHTML = newTable.innerHTML;
+                    }
+                })
+                .catch(error => console.error('Auto-refresh failed:', error));
+        }
+    }
+}, 30000);
+
+// Helper function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

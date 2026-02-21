@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - SmartClean</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 20px;
+        }
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .invoice-header {
+            background: linear-gradient(135deg, #3E7B27 0%, #85A947 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .invoice-body {
+            padding: 40px;
+        }
+        .company-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .invoice-details {
+            background: #e9ecef;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .table {
+            border: 1px solid #dee2e6;
+        }
+        .table th {
+            background-color: #3E7B27;
+            color: white;
+            border: none;
+        }
+        .table td {
+            vertical-align: middle;
+        }
+        .total-row {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        .advance-row {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .remaining-row {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            border-top: 1px solid #dee2e6;
+        }
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        @media print {
+            .print-button {
+                display: none;
+            }
+            body {
+                background: white;
+                padding: 0;
+            }
+            .invoice-container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- Print Button -->
+<button onclick="window.print()" class="btn btn-primary print-button">
+    <i class="fas fa-print me-2"></i>Print Invoice
+</button>
+
+<div class="invoice-container">
+    <!-- Invoice Header -->
+    <div class="invoice-header">
+        <h1 class="mb-2"><i class="fas fa-file-invoice me-3"></i>INVOICE</h1>
+        <p class="mb-0">SmartClean Professional Cleaning Services</p>
+    </div>
+    
+    <!-- Invoice Body -->
+    <div class="invoice-body">
+        <!-- Company Information -->
+        <div class="company-info">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5 class="text-primary mb-3"><i class="fas fa-building me-2"></i>From:</h5>
+                    <div class="fw-bold">SmartClean</div>
+                    <div>123 Clean Street</div>
+                    <div>City, State 12345</div>
+                    <div>Phone: (555) 123-4567</div>
+                    <div>Email: info@smartclean.com</div>
+                </div>
+                <div class="col-md-6">
+                    <h5 class="text-primary mb-3"><i class="fas fa-user me-2"></i>Bill To:</h5>
+                    <div class="fw-bold">{{ payment.customer.get_full_name }}</div>
+                    <div>{{ payment.customer.email }}</div>
+                    {% if payment.customer.phone %}<div>{{ payment.customer.phone }}</div>{% endif %}
+                    <div>{{ payment.booking.service_address.full_address }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Invoice Details -->
+        <div class="invoice-details">
+            <div class="row">
+                <div class="col-md-4">
+                    <strong>Invoice #:</strong><br>
+                    <span class="text-primary">{{ payment.transaction_id }}</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Payment Date:</strong><br>
+                    <span>{{ payment.payment_date|date:"M d, Y" }}</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Transaction ID:</strong><br>
+                    <span class="text-primary">{{ payment.transaction_id }}</span>
+                </div>
+            </div>
+        </div>
+        <!-- Service Details -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h5 class="text-primary mb-3"><i class="fas fa-calendar-check me-2"></i>Service Details:</h5>
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>Service:</strong><br>
+                        <span class="text-primary">{{ payment.booking.service.name }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Type:</strong><br>
+                        <span>{{ payment.booking.house_area }} sq ft, {{ payment.booking.number_of_rooms }} rooms</span>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Scheduled Date:</strong><br>
+                        <span>{{ payment.booking.scheduled_date|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Area:</strong><br>
+                        <span>{{ payment.booking.house_area }} sq ft, {{ payment.booking.number_of_rooms }} rooms</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Invoice Items -->
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <strong>{{ payment.booking.service.name }}</strong><br>
+                            <small class="text-muted">{{ payment.booking.house_area }} sq ft, {{ payment.booking.number_of_rooms }} rooms</small>
+                        </td>
+                        <td class="text-end">₹{{ payment.booking.total_price }}</td>
+                    </tr>
+                    {% if payment.booking.additional_services.exists %}
+                        {% for service in payment.booking.additional_services.all %}
+                        <tr>
+                            <td>{{ service.name }}</td>
+                            <td class="text-end">₹{{ service.price }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <th>Total Service Amount</th>
+                        <th class="text-end">₹{{ payment.booking.total_price }}</th>
+                    </tr>
+                    <tr class="advance-row">
+                        <th>Advance Payment ({{ payment_percentage }}%)</th>
+                        <th class="text-end">₹{{ payment.amount }}</th>
+                    </tr>
+                    <tr class="remaining-row">
+                        <th>Remaining Balance</th>
+                        <th class="text-end">₹{{ remaining_amount }}</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <!-- Payment Information -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h5 class="text-primary mb-3"><i class="fas fa-credit-card me-2"></i>Payment Information:</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Method:</strong><br>
+                        <span class="badge bg-secondary">{{ payment.get_payment_method_display }}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Status:</strong><br>
+                        <span class="badge bg-success">{{ payment.get_status_display }}</span>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <strong>Date:</strong><br>
+                    <span>{{ payment.payment_date|date:"M d, Y g:i A" }}</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Note:</strong> This is an advance payment invoice. The remaining balance of ₹{{ remaining_amount }} will be collected after service completion.
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="footer">
+        <div class="row">
+            <div class="col-md-6 text-start">
+                <p class="mb-0"><strong>Thank you for choosing SmartClean!</strong></p>
+                <p class="text-muted mb-0">Professional cleaning services you can trust.</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <p class="text-muted mb-0">Admin Invoice View - For internal use only.</p>
+                <p class="text-muted mb-0">Generated on {{ payment.payment_date|date:"M d, Y" }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

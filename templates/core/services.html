@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Our Services - SmartClean{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-lg-8 mx-auto">
+                <h1 class="display-4 fw-bold mb-4">Our Cleaning Services</h1>
+                <p class="lead mb-4">Professional cleaning solutions tailored to your needs. From regular maintenance to deep cleaning, we've got you covered.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Services Grid -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            {% for service in services %}
+            <div class="col-lg-6 col-xl-4">
+                <div class="card h-100 border-0 shadow-sm service-card">
+                    <div class="card-body p-4">
+                        <div class="service-icon bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                            {% if 'Standard' in service.name %}
+                                <i class="fas fa-broom fa-lg"></i>
+                            {% elif 'Deep' in service.name %}
+                                <i class="fas fa-scrubber fa-lg"></i>
+                            {% elif 'Move' in service.name %}
+                                <i class="fas fa-boxes fa-lg"></i>
+                            {% else %}
+                                <i class="fas fa-sparkles fa-lg"></i>
+                            {% endif %}
+                        </div>
+                        <h4 class="card-title fw-bold mb-3">{{ service.name }}</h4>
+                        <p class="card-text text-muted mb-4">{{ service.description }}</p>
+                        
+                        <!-- Pricing Info -->
+                        <div class="pricing-info mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Base Price:</span>
+                                <span class="fw-bold text-primary">₹{{ service.base_price }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Per Room:</span>
+                                <span class="fw-bold">₹{{ service.price_per_room }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Per Sq Ft:</span>
+                                <span class="fw-bold">₹{{ service.price_per_sqft }}</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Features -->
+                        <ul class="list-unstyled mb-4">
+                            {% if 'Standard' in service.name %}
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Dusting & Vacuuming</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Kitchen & Bathroom Cleaning</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Floor Mopping</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Trash Removal</li>
+                            {% elif 'Deep' in service.name %}
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Everything in Standard</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Inside Appliances</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Baseboards & Window Sills</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Light Fixtures</li>
+                            {% elif 'Move' in service.name %}
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Complete Deep Clean</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Inside Cabinets & Drawers</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Refrigerator & Oven</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Move-in Ready</li>
+                            {% endif %}
+                        </ul>
+                        
+                        <div class="text-center">
+                            {% if user.is_authenticated and user.user_type == 'customer' %}
+                                <a href="{% url 'bookings:create' %}" class="btn btn-primary">
+                                    <i class="fas fa-calendar-plus me-2"></i>Book Now
+                                </a>
+                            {% else %}
+                                <a href="{% url 'accounts:register' %}" class="btn btn-primary">
+                                    <i class="fas fa-user-plus me-2"></i>Get Started
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Additional Services -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-lg-8 mx-auto">
+                <h2 class="display-6 fw-bold text-primary mb-3">Add-On Services</h2>
+                <p class="lead text-muted">Enhance your cleaning with these additional services.</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-lg-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-couch fa-3x text-primary mb-3"></i>
+                        <h5 class="fw-bold">Carpet Cleaning</h5>
+                        <p class="text-muted mb-3">Deep steam cleaning for carpets and rugs.</p>
+                        <div class="price text-primary fw-bold">+₹25</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-window-maximize fa-3x text-primary mb-3"></i>
+                        <h5 class="fw-bold">Window Cleaning</h5>
+                        <p class="text-muted mb-3">Interior and exterior window cleaning.</p>
+                        <div class="price text-primary fw-bold">+₹15</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-fire fa-3x text-primary mb-3"></i>
+                        <h5 class="fw-bold">Oven Cleaning</h5>
+                        <p class="text-muted mb-3">Deep cleaning of oven interior and racks.</p>
+                        <div class="price text-primary fw-bold">+₹20</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="fas fa-tshirt fa-3x text-primary mb-3"></i>
+                        <h5 class="fw-bold">Laundry Service</h5>
+                        <p class="text-muted mb-3">Wash, dry, and fold your laundry.</p>
+                        <div class="price text-primary fw-bold">+₹30</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col-lg-8 mx-auto">
+                <h2 class="display-6 fw-bold text-primary mb-3">How It Works</h2>
+                <p class="lead text-muted">Getting your home cleaned is easy with SmartClean.</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <div class="step-number bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <span class="fw-bold fs-4">1</span>
+                    </div>
+                    <h4 class="fw-bold mb-3">Book Online</h4>
+                    <p class="text-muted">Choose your service, select date and time, and provide your details.</p>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <div class="step-number bg-secondary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <span class="fw-bold fs-4">2</span>
+                    </div>
+                    <h4 class="fw-bold mb-3">We Clean</h4>
+                    <p class="text-muted">Our professional team arrives on time and cleans your home to perfection.</p>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <div class="step-number bg-accent text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <span class="fw-bold fs-4">3</span>
+                    </div>
+                    <h4 class="fw-bold mb-3">Enjoy</h4>
+                    <p class="text-muted">Relax and enjoy your spotless home. Rate your experience.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2 class="display-6 fw-bold mb-3">Ready to Book Your Cleaning?</h2>
+                <p class="lead mb-0">Choose the service that's right for you and schedule your cleaning today.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                {% if user.is_authenticated and user.user_type == 'customer' %}
+                    <a href="{% url 'bookings:create' %}" class="btn btn-light btn-lg">
+                        <i class="fas fa-calendar-plus me-2"></i>Book Now
+                    </a>
+                {% else %}
+                    <a href="{% url 'accounts:register' %}" class="btn btn-light btn-lg">
+                        <i class="fas fa-rocket me-2"></i>Get Started
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.service-card {
+    transition: all 0.3s ease;
+}
+
+.service-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+}
+
+.step-number {
+    font-size: 1.5rem;
+}
+
+.pricing-info {
+    background-color: var(--light-color);
+    padding: 1rem;
+    border-radius: 10px;
+}
+</style>
+{% endblock %}

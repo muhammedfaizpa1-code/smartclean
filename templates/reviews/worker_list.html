@@ -1,0 +1,195 @@
+{% extends 'base_worker.html' %}
+{% load static %}
+
+{% block page_title %}My Reviews{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold text-primary">My Reviews</h2>
+                <p class="text-muted">Customer feedback and ratings for your services</p>
+            </div>
+            {% if average_rating %}
+            <div class="text-end">
+                <div class="rating-summary">
+                    <div class="average-rating">
+                        <span class="display-6 fw-bold text-warning">{{ average_rating }}</span>
+                        <div class="rating">
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= average_rating %}
+                                    <i class="fas fa-star text-warning"></i>
+                                {% else %}
+                                    <i class="far fa-star text-warning"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <small class="text-muted">{{ total_reviews }} reviews</small>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Rating Distribution -->
+        {% if rating_distribution %}
+        <div class="modern-card mb-4">
+            <div class="card-header-modern">
+                <h5 class="mb-0">Rating Distribution</h5>
+            </div>
+            <div class="card-body-modern">
+                <div class="row g-3">
+                    {% for rating, count in rating_distribution.items %}
+                    <div class="col-md-2">
+                        <div class="text-center">
+                            <div class="rating-bar">
+                                <div class="rating-label">{{ rating }} <i class="fas fa-star text-warning"></i></div>
+                                <div class="progress" style="height: 8px;">
+                                    {% if total_reviews > 0 %}
+                                        {% widthratio count total_reviews 100 as percentage %}
+                                        <div class="progress-bar bg-warning" style="width: {{ percentage }}%"></div>
+                                    {% else %}
+                                        <div class="progress-bar bg-warning" style="width: 0%"></div>
+                                    {% endif %}
+                                </div>
+                                <small class="text-muted">{{ count }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Reviews List -->
+        <div class="modern-card">
+            <div class="card-body-modern">
+                {% if reviews %}
+                    <div class="row g-4">
+                        {% for review in reviews %}
+                        <div class="col-lg-6">
+                            <div class="review-card border rounded p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="rating">
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= review.rating %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                                </div>
+                                
+                                <div class="review-content mb-3">
+                                    {% if review.comment %}
+                                        <p class="mb-2">"{{ review.comment }}"</p>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="review-details d-flex align-items-center mb-2">
+                                    <div class="profile-avatar me-2" style="width: 40px; height: 40px;">
+                                        {% if review.customer.profile_image %}
+                                            <img src="{{ review.customer.profile_image.url }}" alt="Customer" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 40px; height: 40px;">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <small class="text-muted"><strong>Customer:</strong> {{ review.customer.get_full_name }}</small><br>
+                                        <small class="text-muted"><strong>Service:</strong> {{ review.booking.service.name }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if is_paginated %}
+                    <nav aria-label="Reviews pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1">First</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                {% else %}
+                    <div class="empty-state text-center p-5">
+                        <div class="empty-icon mb-3">
+                            <i class="fas fa-star fa-3x text-warning"></i>
+                        </div>
+                        <h5 class="mb-2">No reviews yet</h5>
+                        <p class="text-muted mb-3">Customer reviews will appear here after you complete jobs.</p>
+                        <div class="alert alert-info d-inline-block mt-2">
+                            <strong>Tip:</strong> To get more reviews, provide excellent service and kindly ask your customers to leave feedback after each job.
+                        </div>
+                        <div class="mt-4">
+                            <a href="/bookings/" class="btn btn-primary">View My Jobs</a>
+                            <a href="/core/contact/" class="btn btn-outline-secondary ms-2">Contact Support</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.review-card {
+    transition: all 0.3s ease;
+}
+
+.review-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.rating {
+    font-size: 1.1rem;
+}
+
+.rating-summary {
+    text-align: center;
+}
+
+.average-rating .rating {
+    margin: 0.5rem 0;
+}
+
+.rating-bar {
+    margin-bottom: 0.5rem;
+}
+
+.rating-label {
+    font-size: 0.9rem;
+    margin-bottom: 0.25rem;
+}
+</style>
+{% endblock %}

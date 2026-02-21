@@ -1,0 +1,459 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Payment Management - Admin{% endblock %}
+{% block page_title %}Payment Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Payment Management</h2>
+                    <p class="text-muted mb-0">Monitor and manage all payment transactions</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary" onclick="exportPayments()">
+                        <i class="fas fa-download me-2"></i>Export
+                    </button>
+                    <button class="btn btn-primary" onclick="generateReport()">
+                        <i class="fas fa-chart-line me-2"></i>Generate Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern">
+                <div class="stat-icon">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_payments|default:0 }}</div>
+                    <div class="stat-label">Total Payments</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-success">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ completed_payments|default:0 }}</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-warning">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ pending_payments|default:0 }}</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-accent">
+                <div class="stat-icon">
+                    <i class="fas fa-rupee-sign"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">₹{{ total_revenue|floatformat:0 }}</div>
+                    <div class="stat-label">Total Revenue</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-control">
+                                <option value="">All Status</option>
+                                {% for value, label in status_choices %}
+                                    <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Payment Method</label>
+                            <select name="method" class="form-control">
+                                <option value="">All Methods</option>
+                                {% for value, label in method_choices %}
+                                    <option value="{{ value }}" {% if current_method == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Date Range</label>
+                            <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Search</label>
+                            <div class="input-group">
+                                <input type="text" name="search" class="form-control" 
+                                       placeholder="Transaction ID, Customer..." value="{{ search_query }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payments Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-list me-2"></i>All Payments
+                        </h4>
+                        <span class="badge bg-light text-dark">{{ payments|length }} results</span>
+                    </div>
+                </div>
+                <div class="card-body-modern p-0">
+                    {% if payments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Transaction ID</th>
+                                        <th>Customer</th>
+                                        <th>Booking</th>
+                                        <th>Amount</th>
+                                        <th>Method</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for payment in payments %}
+                                    <tr>
+                                        <td>
+                                            <strong class="text-primary">{{ payment.transaction_id }}</strong>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="profile-avatar me-2" style="width: 32px; height: 32px;">
+                                                    {% if payment.customer.profile_image %}
+                                                        <img src="{{ payment.customer.profile_image.url }}" alt="Profile">
+                                                    {% else %}
+                                                        <i class="fas fa-user"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">{{ payment.customer.get_full_name }}</div>
+                                                    <small class="text-muted">{{ payment.customer.email }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">#{{ payment.booking.id }}</div>
+                                                <small class="text-muted">{{ payment.booking.service.name }}</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold text-success">₹{{ payment.amount }}</div>
+                                            <small class="text-muted">
+                                                {% if payment.booking.booking_amount == payment.amount %}
+                                                    Advance (40%)
+                                                {% else %}
+                                                    Balance (60%) - Reserved for Worker
+                                                {% endif %}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ payment.get_payment_method_display }}</span>
+                                        </td>
+                                        <td>
+                                            {% if payment.status == 'completed' %}
+                                                <span class="badge bg-success">{{ payment.get_status_display }}</span>
+                                            {% elif payment.status == 'pending' %}
+                                                <span class="badge bg-warning">{{ payment.get_status_display }}</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">{{ payment.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">{{ payment.payment_date|date:"M d, Y" }}</div>
+                                                <small class="text-muted">{{ payment.payment_date|time:"H:i" }}</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" 
+                                                        onclick="viewPaymentDetails({{ payment.id }})" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <a href="{% url 'admin_panel:admin_invoice' payment.id %}" 
+                                                   target="_blank" 
+                                                   class="btn btn-outline-secondary" 
+                                                   title="View Invoice">
+                                                    <i class="fas fa-file-invoice"></i>
+                                                </a>
+                                                {% if payment.status == 'pending' %}
+                                                    <button class="btn btn-outline-success" 
+                                                            onclick="markAsCompleted({{ payment.id }})" title="Mark Completed">
+                                                        <i class="fas fa-check"></i>
+                                                    </button>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state py-5">
+                            <div class="empty-icon">
+                                <i class="fas fa-credit-card"></i>
+                            </div>
+                            <h5>No Payments Found</h5>
+                            <p class="text-muted">No payments match your current filters.</p>
+                            <a href="{% url 'admin_panel:payments' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-refresh me-2"></i>Clear Filters
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Details Modal -->
+<div class="modal fade" id="paymentDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Payment Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="paymentDetailsContent">
+                <!-- Payment details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewPaymentDetails(paymentId) {
+    const paymentDetailsContent = document.getElementById('paymentDetailsContent');
+    paymentDetailsContent.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+            <p class="mt-2">Loading payment details...</p>
+        </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('paymentDetailsModal'));
+    modal.show();
+    
+    // Fetch real payment details from API
+    fetch(`{% url 'admin_panel:payment_details' 0 %}`.replace('0', paymentId))
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const payment = data.payment;
+                paymentDetailsContent.innerHTML = `
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Payment Information</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Transaction ID</label>
+                            <div class="fw-bold text-primary">${payment.transaction_id}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Amount</label>
+                            <div class="fw-bold text-success fs-5">₹${payment.amount.toLocaleString()}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Payment Method</label>
+                            <div><span class="badge bg-secondary">${payment.payment_method}</span></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Status</label>
+                            <div><span class="badge bg-${payment.status_class}">${payment.status}</span></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Payment Date</label>
+                            <div>${payment.payment_date}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Payment Type</label>
+                            <div>
+                                <span class="badge ${payment.is_advance_payment ? 'bg-warning' : 'bg-success'}">
+                                    ${payment.is_advance_payment ? 'Advance Payment' : 'Full Payment'}
+                                </span>
+                                ${payment.is_advance_payment ? `<small class="text-muted">(${payment.payment_percentage}%)</small>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <div class="alert alert-primary">
+                                <i class="fas fa-user me-2"></i>
+                                <strong>Customer Information</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Customer Name</label>
+                            <div class="d-flex align-items-center">
+                                <div class="profile-avatar me-2" style="width: 32px; height: 32px;">
+                                    ${payment.customer.profile_image ? 
+                                        `<img src="${payment.customer.profile_image}" alt="Profile" class="rounded-circle" style="width: 100%; height: 100%; object-fit: cover;">` : 
+                                        '<i class="fas fa-user"></i>'
+                                    }
+                                </div>
+                                <div class="fw-bold">${payment.customer.name}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Email</label>
+                            <div>${payment.customer.email}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Phone</label>
+                            <div>${payment.customer.phone || 'N/A'}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Service Address</label>
+                            <div class="small">${payment.booking.address}</div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <div class="alert alert-success">
+                                <i class="fas fa-calendar-check me-2"></i>
+                                <strong>Booking Information</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Booking ID</label>
+                            <div><a href="{% url 'admin_panel:booking_detail' 0 %}" class="text-decoration-none">#${payment.booking.id}</a></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Service</label>
+                            <div class="fw-bold">${payment.booking.service_name}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Scheduled Date</label>
+                            <div>${payment.booking.scheduled_date}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Total Service Amount</label>
+                            <div class="fw-bold">₹${payment.booking.total_price.toLocaleString()}</div>
+                        </div>
+                        ${payment.is_advance_payment ? `
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-muted small">Remaining Balance (60%) - Reserved for Worker</label>
+                            <div class="fw-bold text-warning">₹${payment.booking.remaining_amount.toLocaleString()}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else {
+                paymentDetailsContent.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error loading payment details: ${data.error}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            paymentDetailsContent.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Error loading payment details. Please try again.
+                </div>
+            `;
+        });
+}
+
+
+
+function markAsCompleted(paymentId) {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.confirmAction('Are you sure you want to mark this payment as completed?', () => {
+            // Here you would typically make an API call to update the payment status
+            // For now, we'll show a success message and reload
+            AdminDashboard.showSuccess('Payment marked as completed');
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        });
+    } else {
+        if (confirm('Are you sure you want to mark this payment as completed?')) {
+            alert('Payment marked as completed');
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        }
+    }
+}
+
+function exportPayments() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Exporting payment data...');
+    } else {
+        alert('Exporting payment data...');
+    }
+    // Implement export functionality here
+}
+
+function generateReport() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Generating payment report...');
+    } else {
+        alert('Generating payment report...');
+    }
+    // Implement report generation functionality here
+}
+</script>
+{% endblock %}

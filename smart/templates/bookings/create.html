@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Book Cleaning Service - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="modern-card mb-4">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-plus me-2"></i>Book Cleaning Service
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <form method="post" id="booking-form" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="row g-3">
+                            <!-- Service Selection -->
+                            <div class="col-12">
+                                <label for="{{ form.service.id_for_label }}" class="form-label">Service Type *</label>
+                                {{ form.service }}
+                                {% if form.service.errors %}
+                                    <div class="text-danger small mt-1">{{ form.service.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Scheduled Date -->
+                            <div class="col-md-6">
+                                <label for="{{ form.scheduled_date.id_for_label }}" class="form-label">Preferred Date *</label>
+                                {{ form.scheduled_date }}
+                                {% if form.scheduled_date.errors %}
+                                    <div class="text-danger small mt-1">{{ form.scheduled_date.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- House Area -->
+                            <div class="col-md-6">
+                                <label for="{{ form.house_area.id_for_label }}" class="form-label">House Area (sq ft) *</label>
+                                {{ form.house_area }}
+                                {% if form.house_area.errors %}
+                                    <div class="text-danger small mt-1">{{ form.house_area.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Number of Rooms -->
+                            <div class="col-md-6">
+                                <label for="{{ form.number_of_rooms.id_for_label }}" class="form-label">Number of Rooms *</label>
+                                {{ form.number_of_rooms }}
+                                {% if form.number_of_rooms.errors %}
+                                    <div class="text-danger small mt-1">{{ form.number_of_rooms.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Service Address -->
+                            <div class="col-12">
+                                <label for="{{ form.service_address.id_for_label }}" class="form-label">Service Address *</label>
+                                {{ form.service_address }}
+                                {% if form.service_address.errors %}
+                                    <div class="text-danger small mt-1">{{ form.service_address.errors.0 }}</div>
+                                {% endif %}
+                                <small class="text-muted">Don't see your address? <a href="{% url 'accounts:address_create' %}">Add a new address</a></small>
+                            </div>
+                            
+                            <!-- Additional Services -->
+                            {% if additional_services %}
+                            <div class="col-12">
+                                <label class="form-label">Additional Services</label>
+                                <div class="row g-2">
+                                    {% for service in additional_services %}
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="additional_services" value="{{ service.id }}" id="service_{{ service.id }}">
+                                            <label class="form-check-label" for="service_{{ service.id }}">
+                                                {{ service.name }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Special Instructions -->
+                            <div class="col-12">
+                                <label for="{{ form.special_instructions.id_for_label }}" class="form-label">Special Instructions</label>
+                                {{ form.special_instructions }}
+                                {% if form.special_instructions.errors %}
+                                    <div class="text-danger small mt-1">{{ form.special_instructions.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-calendar-check me-2"></i>Book Service
+                            </button>
+                            <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary btn-lg ms-3">
+                                <i class="fas fa-times me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+    <div class="modern-card sticky-top" style="top: 90px;">
+        <div class="card-header-modern">
+            <h5 class="mb-0">Price Details</h5>
+        </div>
+        <div class="card-body-modern">
+            <div id="price-details-breakdown" class="price-breakdown">
+                <div class="text-center text-muted">
+                    <p>Enter all service details to see pricing.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add Bootstrap classes to form fields
+    const formFields = [
+        '{{ form.service.id_for_label }}',
+        '{{ form.scheduled_date.id_for_label }}',
+        '{{ form.house_area.id_for_label }}',
+        '{{ form.number_of_rooms.id_for_label }}',
+        '{{ form.service_address.id_for_label }}',
+        '{{ form.special_instructions.id_for_label }}'
+    ];
+    
+    formFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.classList.add('form-control');
+        }
+    });
+});
+</script>
+
+<script>
+// --- BEGIN CLEAN PRICE DETAILS CALCULATOR ---
+const SERVICES = {
+    {% for service in services %}
+    '{{ service.id }}': {
+        price_per_room: {{ service.price_per_room|floatformat:2 }},
+        price_per_sqft: {{ service.price_per_sqft|floatformat:2 }},
+        name: '{{ service.name|escapejs }}'
+    },
+    {% endfor %}
+};
+const ADDITIONAL_SERVICES = {
+    {% for s in additional_services %}
+    '{{ s.id }}': { price: {{ s.price|floatformat:2 }}, name: '{{ s.name|escapejs }}' },
+    {% endfor %}
+};
+
+function formatPlain(amount) {
+    return amount.toFixed(2);
+}
+
+function updatePriceDetails() {
+    const serviceId = document.getElementById('{{ form.service.id_for_label }}').value;
+    const rooms = parseInt(document.getElementById('{{ form.number_of_rooms.id_for_label }}').value) || 0;
+    const area = parseFloat(document.getElementById('{{ form.house_area.id_for_label }}').value) || 0;
+    const additionalServiceEls = document.querySelectorAll('input[name="additional_services"]:checked');
+    const additionalServiceIds = Array.from(additionalServiceEls).map(el => el.value);
+
+    if (!serviceId || !SERVICES[serviceId] || rooms <= 0 || area <= 0) {
+        document.getElementById('price-details-breakdown').innerHTML = `<div class='text-center text-muted'><p>Enter all service details to see pricing.</p></div>`;
+        return;
+    }
+
+    let base = SERVICES[serviceId].price_per_room * rooms + SERVICES[serviceId].price_per_sqft * area;
+    let additional = 0;
+    let additionalList = '';
+    additionalServiceIds.forEach(id => {
+        if (ADDITIONAL_SERVICES[id]) {
+            additional += ADDITIONAL_SERVICES[id].price;
+            additionalList += `<li>${ADDITIONAL_SERVICES[id].name}: ₹${formatPlain(ADDITIONAL_SERVICES[id].price)}</li>`;
+        }
+    });
+    const total = base + additional;
+    const advance = total * 0.4;
+    const balance = total * 0.6;
+
+    document.getElementById('price-details-breakdown').innerHTML = `
+        <div class='mb-3'><strong>Base Price:</strong> ₹${formatPlain(base)}</div>
+        ${additional > 0 ? `<div class='mb-3'><strong>Additional Services:</strong><ul>${additionalList}</ul></div>` : ''}
+        <div class='mb-3'><strong>Total Price:</strong> ₹${formatPlain(total)}</div>
+        <div class='mb-2'><span class='badge bg-info'>Advance (40%): ₹${formatPlain(advance)}</span></div>
+        <div class='mb-2'><span class='badge bg-warning'>Balance (60%): ₹${formatPlain(balance)}</span></div>
+    `;
+}
+
+['{{ form.service.id_for_label }}', '{{ form.number_of_rooms.id_for_label }}', '{{ form.house_area.id_for_label }}'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', updatePriceDetails);
+});
+document.querySelectorAll('input[name="additional_services"]').forEach(el => {
+    el.addEventListener('change', updatePriceDetails);
+});
+// --- END CLEAN PRICE DETAILS CALCULATOR ---
+</script>
+{% endblock %}

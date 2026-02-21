@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reviews - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 fw-bold text-primary">Reviews</h1>
+                    <p class="text-muted">Customer feedback and ratings</p>
+                </div>
+            </div>
+
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    {% if reviews %}
+                        <div class="row g-4">
+                            {% for review in reviews %}
+                            <div class="col-lg-6">
+                                <div class="review-card border rounded p-3">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div class="rating">
+                                            {% for i in "12345" %}
+                                                {% if forloop.counter <= review.rating %}
+                                                    <i class="fas fa-star text-warning"></i>
+                                                {% else %}
+                                                    <i class="far fa-star text-warning"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                        <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                                    </div>
+                                    
+                                    <div class="review-content mb-3">
+                                        {% if review.comment %}
+                                            <p class="mb-2">"{{ review.comment }}"</p>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="review-details">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <small class="text-muted">
+                                                    <strong>Customer:</strong> {{ review.customer.get_full_name }}
+                                                </small>
+                                            </div>
+                                            {% if user.user_type != 'customer' %}
+                                            <div class="col-md-6">
+                                                <small class="text-muted">
+                                                    <strong>Worker:</strong> {{ review.worker.get_full_name }}
+                                                </small>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        <small class="text-muted">
+                                            <strong>Service:</strong> {{ review.booking.service.name }}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if is_paginated %}
+                        <nav aria-label="Reviews pagination" class="mt-4">
+                            <ul class="pagination justify-content-center">
+                                {% if page_obj.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page=1">First</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                                    </li>
+                                {% endif %}
+
+                                <li class="page-item active">
+                                    <span class="page-link">
+                                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                                    </span>
+                                </li>
+
+                                {% if page_obj.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+                                    </li>
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <h5>No reviews yet</h5>
+                            <p class="text-muted">Reviews from completed services will appear here.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.review-card {
+    transition: all 0.3s ease;
+}
+
+.review-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.rating {
+    font-size: 1.1rem;
+}
+</style>
+{% endblock %}

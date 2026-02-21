@@ -1,0 +1,597 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Reports & Analytics - Admin{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Reports & Analytics</h2>
+                    <p class="text-muted mb-0">Comprehensive business insights and performance reports</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <select class="form-select" id="reportPeriod">
+                        <option value="7">Last 7 days</option>
+                        <option value="30" selected>Last 30 days</option>
+                        <option value="90">Last 90 days</option>
+                        <option value="365">Last year</option>
+                    </select>
+                    <button class="btn btn-outline-primary" onclick="exportAllReports()">
+                        <i class="fas fa-download me-2"></i>Export All
+                    </button>
+                    <button class="btn btn-primary" onclick="scheduleReport()">
+                        <i class="fas fa-clock me-2"></i>Schedule Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ new_customers_this_month|default:0 }}</div>
+                    <div class="stat-label">New Customers</div>
+                    <small class="text-success">
+                        <i class="fas fa-arrow-up me-1"></i>This Month
+                    </small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern stat-card-secondary">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ bookings_this_month|default:0 }}</div>
+                    <div class="stat-label">Bookings</div>
+                    <small class="text-success">
+                        <i class="fas fa-arrow-up me-1"></i>This Month
+                    </small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern stat-card-success">
+                <div class="stat-icon">
+                    <i class="fas fa-rupee-sign"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">₹{{ revenue_this_month|floatformat:0 }}</div>
+                    <div class="stat-label">Revenue</div>
+                    <small class="text-success">
+                        <i class="fas fa-arrow-up me-1"></i>This Month
+                    </small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern stat-card-warning">
+                <div class="stat-icon">
+                    <i class="fas fa-percentage"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">
+                        {% if bookings_this_month > 0 %}
+                            {{ revenue_this_month|floatformat:0 }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </div>
+                    <div class="stat-label">Monthly Revenue</div>
+                    <small class="text-success">
+                        <i class="fas fa-arrow-up me-1"></i>This Month
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Daily Bookings Chart -->
+        <div class="col-lg-8 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-area me-2"></i>Daily Bookings Trend
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <canvas id="dailyBookingsChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Popularity -->
+        <div class="col-lg-4 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Service Popularity
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <canvas id="servicePopularityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Tables -->
+    <div class="row mb-4">
+        <!-- Service Performance Report -->
+        <div class="col-lg-6 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-broom me-2"></i>Service Performance
+                        </h4>
+                        <button class="btn btn-outline-light btn-sm" onclick="exportServiceReport()">
+                            <i class="fas fa-download me-1"></i>Export
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Bookings</th>
+                                    <th>Revenue</th>
+                                    <th>Avg Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for service in service_performance %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ service.name }}</div>
+                                    </td>
+                                    <td><span class="badge bg-primary">{{ service.booking_count|default:0 }}</span></td>
+                                    <td class="fw-bold text-success">₹{{ service.total_revenue|default:0|floatformat:0 }}</td>
+                                    <td>
+                                        {% if service.avg_rating %}
+                                            <div class="d-flex align-items-center">
+                                                <span class="me-1">{{ service.avg_rating|floatformat:1 }}</span>
+                                                <i class="fas fa-star text-warning"></i>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">No data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Worker Performance Report -->
+        <div class="col-lg-6 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-user-tie me-2"></i>Top Workers
+                        </h4>
+                        <button class="btn btn-outline-light btn-sm" onclick="exportWorkerReport()">
+                            <i class="fas fa-download me-1"></i>Export
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="workerPerformanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Worker</th>
+                                    <th>Jobs</th>
+                                    <th>Earnings</th>
+                                    <th>Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for worker in worker_performance %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="profile-avatar me-2" style="width: 28px; height: 28px;">
+                                                {% if worker.profile_image %}
+                                                    <img src="{{ worker.profile_image.url }}" alt="Profile">
+                                                {% else %}
+                                                    <i class="fas fa-user-tie"></i>
+                                                {% endif %}
+                                            </div>
+                                            <span class="fw-semibold">{{ worker.get_full_name }}</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-info">{{ worker.completed_jobs|default:0 }}</span></td>
+                                    <td class="fw-bold text-success">₹{{ worker.total_earnings|default:0|floatformat:0 }}</td>
+                                    <td>
+                                        {% if worker.avg_rating %}
+                                            <div class="d-flex align-items-center">
+                                                <span class="me-1">{{ worker.avg_rating|floatformat:1 }}</span>
+                                                <i class="fas fa-star text-warning"></i>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">No data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Analytics -->
+    <div class="row mb-4">
+        <!-- Top Customers -->
+        <div class="col-lg-6 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-crown me-2"></i>Top Customers
+                        </h4>
+                        <button class="btn btn-outline-light btn-sm" onclick="exportCustomerReport()">
+                            <i class="fas fa-download me-1"></i>Export
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="topCustomersTable">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Bookings</th>
+                                    <th>Total Spent</th>
+                                    <th>Avg Order</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for customer in top_customers %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="profile-avatar me-2" style="width: 28px; height: 28px;">
+                                                {% if customer.profile_image %}
+                                                    <img src="{{ customer.profile_image.url }}" alt="Profile">
+                                                {% else %}
+                                                    <i class="fas fa-user"></i>
+                                                {% endif %}
+                                            </div>
+                                            <span class="fw-semibold">{{ customer.get_full_name }}</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-primary">{{ customer.booking_count|default:0 }}</span></td>
+                                    <td class="fw-bold text-success">₹{{ customer.total_spent|default:0|floatformat:0 }}</td>
+                                    <td>
+                                        {% if customer.booking_count > 0 %}
+                                            ₹{{ customer.total_spent|default:0|floatformat:0 }}
+                                        {% else %}
+                                            ₹0
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">No data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue Breakdown -->
+        <div class="col-lg-6 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Revenue by Payment Method
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Payment Method</th>
+                                    <th>Transactions</th>
+                                    <th>Total Revenue</th>
+                                    <th>Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for method in revenue_breakdown.by_payment_method %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ method.payment_method|capfirst }}</span>
+                                    </td>
+                                    <td>{{ method.count }}</td>
+                                    <td class="fw-bold text-success">₹{{ method.total|floatformat:0 }}</td>
+                                    <td>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar" style="width: {{ method.percentage|default:0 }}%"></div>
+                                        </div>
+                                        {{ method.percentage|default:0 }}%
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">No data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    
+    // Period change handler
+    document.getElementById('reportPeriod').addEventListener('change', function() {
+        updateReports();
+    });
+});
+
+function initializeCharts() {
+    // Daily Bookings Chart
+    const dailyBookingsCtx = document.getElementById('dailyBookingsChart');
+    if (dailyBookingsCtx) {
+        const dailyBookingsData = {{ daily_bookings|safe }};
+        
+        new Chart(dailyBookingsCtx, {
+            type: 'line',
+            data: {
+                labels: dailyBookingsData.map(item => item.date),
+                datasets: [{
+                    label: 'Daily Bookings',
+                    data: dailyBookingsData.map(item => item.bookings),
+                    borderColor: '#3E7B27',
+                    backgroundColor: 'rgba(62, 123, 39, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    // Service Popularity Chart
+    const servicePopularityCtx = document.getElementById('servicePopularityChart');
+    if (servicePopularityCtx) {
+        const serviceData = [
+            {% for service in service_popularity %}
+                { name: '{{ service.name }}', bookings: {{ service.booking_count|default:0 }} }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+        
+        new Chart(servicePopularityCtx, {
+            type: 'doughnut',
+            data: {
+                labels: serviceData.map(item => item.name),
+                datasets: [{
+                    data: serviceData.map(item => item.bookings),
+                    backgroundColor: [
+                        '#3E7B27',
+                        '#85A947',
+                        '#A8C66C',
+                        '#4CAF50',
+                        '#FF9800'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+}
+
+function updateReports() {
+    const period = document.getElementById('reportPeriod').value;
+    
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Updating reports for selected period...');
+    } else {
+        alert('Updating reports for selected period...');
+    }
+    
+    // Fetch updated data from API
+    fetch(`{% url 'admin_panel:reports_data' %}?period=${period}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateCharts(data.data);
+                updateTables(data.data);
+                if (typeof AdminDashboard !== 'undefined') {
+                    AdminDashboard.showSuccess('Reports updated successfully!');
+                }
+            } else {
+                if (typeof AdminDashboard !== 'undefined') {
+                    AdminDashboard.showError('Failed to update reports');
+                } else {
+                    alert('Failed to update reports');
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error updating reports:', error);
+            if (typeof AdminDashboard !== 'undefined') {
+                AdminDashboard.showError('Error updating reports');
+            } else {
+                alert('Error updating reports');
+            }
+        });
+}
+
+function updateCharts(data) {
+    // Update daily bookings chart
+    const dailyBookingsChart = Chart.getChart('dailyBookingsChart');
+    if (dailyBookingsChart) {
+        dailyBookingsChart.data.labels = data.daily_bookings.map(item => item.date);
+        dailyBookingsChart.data.datasets[0].data = data.daily_bookings.map(item => item.bookings);
+        dailyBookingsChart.update();
+    }
+    
+    // Update service popularity chart
+    const servicePopularityChart = Chart.getChart('servicePopularityChart');
+    if (servicePopularityChart) {
+        servicePopularityChart.data.labels = data.service_popularity.map(item => item.name);
+        servicePopularityChart.data.datasets[0].data = data.service_popularity.map(item => item.bookings);
+        servicePopularityChart.update();
+    }
+}
+
+function updateTables(data) {
+    // Update top customers table
+    const customerTableBody = document.querySelector('#topCustomersTable tbody');
+    if (customerTableBody) {
+        customerTableBody.innerHTML = data.top_customers.map(customer => `
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="profile-avatar me-2" style="width: 28px; height: 28px;">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <span class="fw-semibold">${customer.name}</span>
+                    </div>
+                </td>
+                <td><span class="badge bg-primary">${customer.bookings}</span></td>
+                <td class="fw-bold text-success">₹${customer.total_spent.toFixed(0)}</td>
+                <td>₹${customer.total_spent.toFixed(0)}</td>
+            </tr>
+        `).join('');
+    }
+    
+    // Update worker performance table
+    const workerTableBody = document.querySelector('#workerPerformanceTable tbody');
+    if (workerTableBody) {
+        workerTableBody.innerHTML = data.worker_performance.map(worker => `
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="profile-avatar me-2" style="width: 28px; height: 28px;">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                        <span class="fw-semibold">${worker.name}</span>
+                    </div>
+                </td>
+                <td><span class="badge bg-info">${worker.completed_jobs}</span></td>
+                <td class="fw-bold text-success">₹${worker.total_earnings.toFixed(0)}</td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <span class="me-1">${worker.avg_rating.toFixed(1)}</span>
+                        <i class="fas fa-star text-warning"></i>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+}
+
+function exportAllReports() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Generating comprehensive report export...');
+    } else {
+        alert('Generating comprehensive report export...');
+    }
+}
+
+function scheduleReport() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Report scheduling feature will be implemented');
+    } else {
+        alert('Report scheduling feature will be implemented');
+    }
+}
+
+function exportServiceReport() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Exporting service performance report...');
+    } else {
+        alert('Exporting service performance report...');
+    }
+}
+
+function exportWorkerReport() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Exporting worker performance report...');
+    } else {
+        alert('Exporting worker performance report...');
+    }
+}
+
+function exportCustomerReport() {
+    if (typeof AdminDashboard !== 'undefined') {
+        AdminDashboard.showInfo('Exporting customer analytics report...');
+    } else {
+        alert('Exporting customer analytics report...');
+    }
+}
+</script>
+{% endblock %}

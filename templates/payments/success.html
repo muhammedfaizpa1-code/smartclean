@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment Successful - SmartClean{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="text-center">
+                <div class="success-icon mb-4">
+                    <i class="fas fa-check-circle fa-5x text-success"></i>
+                </div>
+                <h1 class="display-5 fw-bold text-success mb-3">Payment Successful!</h1>
+                <p class="lead text-muted mb-4">Your advance payment has been processed successfully.</p>
+            </div>
+            
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    <h5 class="fw-bold text-primary mb-3">Payment Details</h5>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="detail-item">
+                                <strong>Transaction ID:</strong>
+                                <span class="text-muted">{{ payment.transaction_id }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-item">
+                                <strong>Amount Paid:</strong>
+                                <span class="text-success fw-bold">₹{{ payment.amount }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-item">
+                                <strong>Payment Method:</strong>
+                                <span class="text-muted">{{ payment.get_payment_method_display }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-item">
+                                <strong>Date:</strong>
+                                <span class="text-muted">{{ payment.payment_date|date:"M d, Y g:i A" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="booking-summary p-3 bg-light rounded mb-4">
+                        <h6 class="fw-bold mb-3">Booking Summary</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Service:</strong> {{ payment.booking.service.name }}</p>
+                                <p class="mb-1"><strong>Date:</strong> {{ payment.booking.scheduled_date|date:"M d, Y" }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Total Amount:</strong> ₹{{ payment.booking.total_price }}</p>
+                                <p class="mb-1"><strong>Advance Paid:</strong> <span class="text-success">₹{{ payment.booking.booking_amount }}</span></p>
+                                <p class="mb-1"><strong>Remaining:</strong> <span class="text-warning">₹{{ payment.booking.remaining_amount }}</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>What's Next?</strong> Your booking is now confirmed and pending approval. You'll receive a notification once a cleaner is assigned. The remaining amount will be collected after service completion.
+                    </div>
+                    
+                    <div class="text-center">
+                        <a href="{% url 'bookings:detail' payment.booking.pk %}" class="btn btn-primary btn-lg me-3">
+                            <i class="fas fa-eye me-2"></i>View Booking
+                        </a>
+                        <a href="{% url 'payments:invoice' payment.pk %}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-file-invoice me-2"></i>Download Invoice
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.success-icon {
+    animation: bounce 1s ease-in-out;
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-10px);
+    }
+    60% {
+        transform: translateY(-5px);
+    }
+}
+
+.detail-item {
+    margin-bottom: 0.5rem;
+}
+
+.detail-item strong {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--gray-600);
+}
+</style>
+{% endblock %}

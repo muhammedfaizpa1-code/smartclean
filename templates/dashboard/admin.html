@@ -1,0 +1,314 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - SmartClean{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="welcome-header">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="welcome-title">
+                            Welcome back, {{ user.get_full_name|default:user.username }}! 
+                            <span class="wave">👋</span>
+                        </h1>
+                        <p class="welcome-subtitle">Here's what's happening with SmartClean today</p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <div class="welcome-actions">
+                            <a href="{% url 'admin_panel:bookings' %}" class="btn btn-primary me-2">
+                                <i class="fas fa-calendar-alt me-2"></i>View Bookings
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_bookings|default:0 }}</div>
+                    <div class="stat-label">Total Bookings</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern stat-card-warning">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ pending_bookings|default:0 }}</div>
+                    <div class="stat-label">Pending Approval</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern stat-card-secondary">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_customers|default:0 }}</div>
+                    <div class="stat-label">Total Customers</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card-modern stat-card-accent">
+                <div class="stat-icon">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_workers|default:0 }}</div>
+                    <div class="stat-label">Active Workers</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Row -->
+    <div class="row">
+        <!-- Recent Bookings -->
+        <div class="col-lg-8 mb-4">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-calendar-alt me-2"></i>Recent Bookings
+                        </h4>
+                        <a href="{% url 'admin_panel:bookings' %}" class="btn btn-outline-light btn-sm">
+                            <i class="fas fa-eye me-1"></i>View All
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body-modern">
+                    {% if recent_bookings %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Customer</th>
+                                        <th>Service</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Amount</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for booking in recent_bookings %}
+                                    <tr>
+                                        <td><strong>#{{ booking.id }}</strong></td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="profile-avatar me-2" style="width: 32px; height: 32px;">
+                                                    {% if booking.customer.profile_image %}
+                                                        <img src="{{ booking.customer.profile_image.url }}" alt="Profile">
+                                                    {% else %}
+                                                        <i class="fas fa-user"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">{{ booking.customer.get_full_name }}</div>
+                                                    <small class="text-muted">{{ booking.customer.email }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>{{ booking.service.name }}</td>
+                                        <td>{{ booking.scheduled_date|date:"M d, Y" }}</td>
+                                        <td>
+                                            <span class="badge status-{{ booking.status }}">
+                                                {{ booking.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td class="fw-bold text-success">₹{{ booking.total_price }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{% url 'admin_panel:booking_detail' booking.id %}" class="btn btn-outline-primary btn-sm">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="{% url 'admin_panel:booking_update' booking.id %}" class="btn btn-outline-secondary btn-sm">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-calendar-times"></i>
+                            </div>
+                            <h5>No Recent Bookings</h5>
+                            <p class="text-muted">New bookings will appear here when customers make reservations.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions & Stats -->
+        <div class="col-lg-4 mb-4">
+            <!-- Quick Actions -->
+            <div class="modern-card mb-4">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Quick Actions
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="admin-links">
+                        <a href="{% url 'admin_panel:users' %}" class="admin-link">
+                            <i class="fas fa-users me-3"></i>
+                            <span>Manage Users</span>
+                        </a>
+                        <a href="{% url 'admin_panel:services' %}" class="admin-link">
+                            <i class="fas fa-broom me-3"></i>
+                            <span>Manage Services</span>
+                        </a>
+                        <a href="{% url 'admin_panel:notifications' %}" class="admin-link">
+                            <i class="fas fa-bell me-3"></i>
+                            <span>View Notifications</span>
+                        </a>
+                        <a href="{% url 'admin_panel:payments' %}" class="admin-link">
+                            <i class="fas fa-credit-card me-3"></i>
+                            <span>Payment Records</span>
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Stats -->
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>System Overview
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="stat-list">
+                        <div class="stat-item">
+                            <div class="stat-item-icon bg-primary text-white">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                            <div class="stat-item-content">
+                                <div class="stat-item-label">Today's Bookings</div>
+                                <div class="stat-item-value">{{ today_bookings|default:0 }}</div>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-item-icon bg-success text-white">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-item-content">
+                                <div class="stat-item-label">Completed This Week</div>
+                                <div class="stat-item-value">{{ week_completed|default:0 }}</div>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-item-icon bg-warning text-white">
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <div class="stat-item-content">
+                                <div class="stat-item-label">Average Rating</div>
+                                <div class="stat-item-value">{{ avg_rating|default:"N/A" }}</div>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-item-icon bg-info text-white">
+                                <i class="fas fa-rupee-sign"></i>
+                            </div>
+                            <div class="stat-item-content">
+                                <div class="stat-item-label">Monthly Revenue</div>
+                                <div class="stat-item-value">₹{{ monthly_revenue|default:0|floatformat:0 }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <h4 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Recent Activity
+                    </h4>
+                </div>
+                <div class="card-body-modern">
+                    <div class="activity-feed">
+                        {% for booking in recent_bookings|slice:":4" %}
+                        <div class="activity-item">
+                            <div class="activity-icon bg-success">
+                                <i class="fas fa-plus"></i>
+                            </div>
+                            <div class="activity-content">
+                                <p><strong>New booking</strong> created by {{ booking.customer.get_full_name }}</p>
+                                <small class="text-muted">{{ booking.created_at|timesince }} ago</small>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="activity-item">
+                            <div class="activity-icon bg-info">
+                                <i class="fas fa-info"></i>
+                            </div>
+                            <div class="activity-content">
+                                <p><strong>System ready</strong> - No recent activity</p>
+                                <small class="text-muted">Waiting for new bookings</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-refresh dashboard data every 5 minutes
+    setInterval(function() {
+        // You can add AJAX calls here to refresh specific sections
+        console.log('Dashboard data refresh...');
+    }, 300000);
+    
+    // Add click handlers for quick actions
+    document.querySelectorAll('.admin-link').forEach(link => {
+        link.addEventListener('click', function(e) {
+            // Add loading state
+            const icon = this.querySelector('i');
+            const originalClass = icon.className;
+            icon.className = 'fas fa-spinner fa-spin me-3';
+            
+            setTimeout(() => {
+                icon.className = originalClass;
+            }, 1000);
+        });
+    });
+});
+</script>
+{% endblock %}

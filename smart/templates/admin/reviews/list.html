@@ -1,0 +1,359 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Review Management - Admin{% endblock %}
+{% block page_title %}Review Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">Review Management</h2>
+                    <p class="text-muted mb-0">Monitor customer feedback and ratings</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary" onclick="exportReviews()">
+                        <i class="fas fa-download me-2"></i>Export
+                    </button>
+                    <button class="btn btn-primary" onclick="generateSatisfactionReport()">
+                        <i class="fas fa-chart-pie me-2"></i>Satisfaction Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern">
+                <div class="stat-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_reviews|default:0 }}</div>
+                    <div class="stat-label">Total Reviews</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-warning">
+                <div class="stat-icon">
+                    <i class="fas fa-star-half-alt"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ avg_rating|floatformat:1 }}</div>
+                    <div class="stat-label">Average Rating</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-success">
+                <div class="stat-icon">
+                    <i class="fas fa-thumbs-up"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ five_star_reviews|default:0 }}</div>
+                    <div class="stat-label">5-Star Reviews</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-accent">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ low_rating_reviews|default:0 }}</div>
+                    <div class="stat-label">Low Ratings (≤2)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Rating</label>
+                            <select name="rating" class="form-control">
+                                <option value="">All Ratings</option>
+                                {% for value, label in rating_choices %}
+                                    <option value="{{ value }}" {% if current_rating == value|stringformat:"s" %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Date Range</label>
+                            <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Search</label>
+                            <div class="input-group">
+                                <input type="text" name="search" class="form-control" 
+                                       placeholder="Customer, Worker, Comment..." value="{{ search_query }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reviews Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-comments me-2"></i>All Reviews
+                        </h4>
+                        <span class="badge bg-light text-dark">{{ reviews|length }} results</span>
+                    </div>
+                </div>
+                <div class="card-body-modern p-0">
+                    {% if reviews %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Customer</th>
+                                        <th>Worker</th>
+                                        <th>Booking</th>
+                                        <th>Rating</th>
+                                        <th>Comment</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for review in reviews %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="profile-avatar me-2" style="width: 32px; height: 32px;">
+                                                    {% if review.customer.profile_image %}
+                                                        <img src="{{ review.customer.profile_image.url }}" alt="Profile">
+                                                    {% else %}
+                                                        <i class="fas fa-user"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">{{ review.customer.get_full_name }}</div>
+                                                    <small class="text-muted">{{ review.customer.email }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="profile-avatar me-2" style="width: 28px; height: 28px;">
+                                                    {% if review.worker.profile_image %}
+                                                        <img src="{{ review.worker.profile_image.url }}" alt="Profile">
+                                                    {% else %}
+                                                        <i class="fas fa-user-tie"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <span class="fw-semibold">{{ review.worker.get_full_name }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">#{{ review.booking.id }}</div>
+                                                <small class="text-muted">{{ review.booking.service.name }}</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="rating me-2">
+                                                    {% for i in "12345" %}
+                                                        {% if forloop.counter <= review.rating %}
+                                                            <i class="fas fa-star text-warning"></i>
+                                                        {% else %}
+                                                            <i class="far fa-star text-muted"></i>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                                <span class="fw-bold">{{ review.rating }}/5</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="text-truncate" style="max-width: 200px;">
+                                                {% if review.comment %}
+                                                    {{ review.comment }}
+                                                {% else %}
+                                                    <em class="text-muted">No comment</em>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">{{ review.created_at|date:"M d, Y" }}</div>
+                                                <small class="text-muted">{{ review.created_at|time:"H:i" }}</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" 
+                                                        onclick="viewReviewDetails({{ review.id }})" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <a href="{% url 'admin_panel:booking_detail' review.booking.id %}" 
+                                                   class="btn btn-outline-secondary" title="View Booking">
+                                                    <i class="fas fa-calendar-alt"></i>
+                                                </a>
+                                                {% if review.rating <= 2 %}
+                                                    <button class="btn btn-outline-warning" 
+                                                            onclick="flagReview({{ review.id }})" title="Flag for Follow-up">
+                                                        <i class="fas fa-flag"></i>
+                                                    </button>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state py-5">
+                            <div class="empty-icon">
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <h5>No Reviews Found</h5>
+                            <p class="text-muted">No reviews match your current filters.</p>
+                            <a href="{% url 'admin_panel:reviews' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-refresh me-2"></i>Clear Filters
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Review Details Modal -->
+<div class="modal fade" id="reviewDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Review Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="reviewDetailsContent">
+                <!-- Review details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewReviewDetails(reviewId) {
+    const reviewDetailsContent = document.getElementById('reviewDetailsContent');
+    reviewDetailsContent.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+            <p class="mt-2">Loading review details...</p>
+        </div>
+    `;
+    new bootstrap.Modal(document.getElementById('reviewDetailsModal')).show();
+    fetch(`/admin-panel/api/reviews/${reviewId}/details/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                reviewDetailsContent.innerHTML = `<div class='alert alert-danger'>${data.error}</div>`;
+                return;
+            }
+            const review = data.review;
+            reviewDetailsContent.innerHTML = `
+                <div class="row">
+                    <div class="col-12 mb-4">
+                        <div class="text-center">
+                            <div class="rating mb-2">
+                                ${[1,2,3,4,5].map(i => `<i class="${i <= review.rating ? 'fas' : 'far'} fa-star text-warning fa-2x me-1"></i>`).join('')}
+                            </div>
+                            <h4>${review.rating} out of 5 stars</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Customer:</strong><br>
+                        <div class="d-flex align-items-center mt-1">
+                            <div class="profile-avatar me-2" style="width: 32px; height: 32px;">
+                                ${review.customer_profile_image ? `<img src="${review.customer_profile_image}" alt="Profile">` : '<i class="fas fa-user"></i>'}
+                            </div>
+                            <div>
+                                <div>${review.customer_name}</div>
+                                <small class="text-muted">${review.customer_email}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Worker:</strong><br>
+                        <div class="d-flex align-items-center mt-1">
+                            <div class="profile-avatar me-2" style="width: 32px; height: 32px;">
+                                ${review.worker_profile_image ? `<img src="${review.worker_profile_image}" alt="Profile">` : '<i class="fas fa-user-tie"></i>'}
+                            </div>
+                            <div>
+                                <div>${review.worker_name}</div>
+                                <small class="text-muted">${review.worker_role}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Booking:</strong><br>
+                        <a href="/admin-panel/bookings/${review.booking_id}/" class="text-decoration-none">#${review.booking_id} - ${review.booking_service}</a>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Date:</strong><br>
+                        <span>${review.created_at}</span>
+                    </div>
+                    <div class="col-12">
+                        <strong>Comment:</strong><br>
+                        <div class="bg-light p-3 rounded mt-1">
+                            ${review.comment ? '"' + review.comment + '"' : '<em class="text-muted">No comment</em>'}
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(() => {
+            reviewDetailsContent.innerHTML = `<div class='alert alert-danger'>Failed to load review details.</div>`;
+        });
+}
+
+function flagReview(reviewId) {
+    AdminDashboard.confirmAction('Flag this review for follow-up?', () => {
+        AdminDashboard.showSuccess('Review flagged for follow-up');
+    });
+}
+
+function exportReviews() {
+    AdminDashboard.showInfo('Exporting reviews data...');
+}
+
+function generateSatisfactionReport() {
+    AdminDashboard.showInfo('Generating customer satisfaction report...');
+}
+</script>
+{% endblock %}

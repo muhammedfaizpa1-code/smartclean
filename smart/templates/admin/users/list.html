@@ -1,0 +1,580 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}User Management - Admin{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">User Management</h2>
+                    <p class="text-muted mb-0">Manage customers, workers, and administrators</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary" onclick="createUser()">
+                        <i class="fas fa-user-plus me-2"></i>Add User
+                    </button>
+                    <button class="btn btn-primary" onclick="bulkActions()">
+                        <i class="fas fa-tasks me-2"></i>Bulk Actions
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-primary">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_users|default:0 }}</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-secondary">
+                <div class="stat-icon">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_customers|default:0 }}</div>
+                    <div class="stat-label">Customers</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-accent">
+                <div class="stat-icon">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_workers|default:0 }}</div>
+                    <div class="stat-label">Workers</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card-modern stat-card-warning">
+                <div class="stat-icon">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_admins|default:0 }}</div>
+                    <div class="stat-label">Administrators</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-body-modern">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">User Type</label>
+                            <select name="user_type" class="form-control">
+                                <option value="">All Types</option>
+                                <option value="customer" {% if current_user_type == 'customer' %}selected{% endif %}>Customers</option>
+                                <option value="worker" {% if current_user_type == 'worker' %}selected{% endif %}>Workers</option>
+                                <option value="admin" {% if current_user_type == 'admin' %}selected{% endif %}>Administrators</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-control">
+                                <option value="">All Status</option>
+                                <option value="active" {% if current_status == 'active' %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if current_status == 'inactive' %}selected{% endif %}>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Registration Date</label>
+                            <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Search</label>
+                            <div class="input-group">
+                                <input type="text" name="search" class="form-control" 
+                                       placeholder="Name, email, username..." value="{{ search_query }}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-users me-2"></i>All Users
+                        </h4>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-light btn-sm" onclick="exportUsers()">
+                                <i class="fas fa-download me-1"></i>Export
+                            </button>
+                            <span class="badge bg-light text-dark">{{ users|length }} results</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body-modern p-0">
+                    {% if users %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        
+                                        <th>User</th>
+                                        <th>Type</th>
+                                        <th>Contact</th>
+                                        <th>Joined</th>
+                                        <th>Status</th>
+                                        <th>Last Login</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for user in users %}
+                                    <tr>
+                                        
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="profile-avatar me-3" style="width: 40px; height: 40px;">
+                                                    {% if user.profile_image %}
+                                                        <img src="{{ user.profile_image.url }}" alt="Profile">
+                                                    {% else %}
+                                                        <i class="fas fa-user"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold">{{ user.get_full_name|default:user.username }}</div>
+                                                    <small class="text-muted">@{{ user.username }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if user.role.name == 'customer' %}
+                                                <span class="badge bg-primary">Customer</span>
+                                            {% elif user.role.name == 'worker' %}
+                                                <span class="badge bg-secondary">Worker</span>
+                                            {% elif user.role.name == 'admin' %}
+                                                <span class="badge bg-warning">Admin</span>
+                                            {% else %}
+                                                <span class="badge bg-light text-dark">Unknown</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">{{ user.email }}</div>
+                                                {% if user.phone %}
+                                                    <small class="text-muted">{{ user.phone }}</small>
+                                                {% else %}
+                                                    <small class="text-muted">No phone</small>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <div class="fw-semibold">{{ user.date_joined|date:"M d, Y" }}</div>
+                                                <small class="text-muted">{{ user.date_joined|timesince }} ago</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if user.is_active %}
+                                                <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if user.last_login %}
+                                                <div>
+                                                    <div class="fw-semibold">{{ user.last_login|timesince }} ago</div>
+                                                    <small class="text-muted">{{ user.last_login|date:"M d, Y" }}</small>
+                                                </div>
+                                            {% else %}
+                                                <span class="text-muted">Never</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" onclick="viewUser({{ user.id }})">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-outline-secondary" onclick="editUser({{ user.id }})">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-outline-warning" onclick="toggleUserStatus({{ user.id }})">
+                                                    {% if user.is_active %}
+                                                        <i class="fas fa-ban"></i>
+                                                    {% else %}
+                                                        <i class="fas fa-check"></i>
+                                                    {% endif %}
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state py-5">
+                            <div class="empty-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <h5>No Users Found</h5>
+                            <p class="text-muted">No users match your current filters.</p>
+                            <a href="{% url 'admin_panel:users' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-refresh me-2"></i>Clear Filters
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Details Modal -->
+<div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">User Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userDetailsContent">
+                <!-- User details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="editCurrentUser()">Edit User</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Edit Modal -->
+<div class="modal fade" id="userEditModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userEditContent">
+                <!-- User edit form will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveUserChanges()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentUserId = null;
+
+// Select all functionality
+const selectAll = document.getElementById('selectAll');
+if (selectAll) {
+    selectAll.addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.user-checkbox');
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = this.checked;
+        });
+    });
+}
+
+function viewUser(userId) {
+    currentUserId = userId;
+    const userDetailsContent = document.getElementById('userDetailsContent');
+    userDetailsContent.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+            <p class="mt-2">Loading user details...</p>
+        </div>
+    `;
+    new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
+    fetch(`/admin-panel/api/users/${userId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                userDetailsContent.innerHTML = `<div class='alert alert-danger'>${data.error}</div>`;
+                return;
+            }
+            const user = data.user;
+            userDetailsContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <div class="profile-avatar-large mx-auto mb-3" style="width: 100px; height: 100px;">
+                            ${user.profile_image ? `<img src="${user.profile_image}" alt="Profile" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : '<i class="fas fa-user fa-3x"></i>'}
+                        </div>
+                        <h5>${user.full_name || user.username}</h5>
+                        <span class="badge bg-${user.role === 'customer' ? 'primary' : user.role === 'worker' ? 'secondary' : user.role === 'admin' ? 'warning' : 'light text-dark'}">${user.role.charAt(0).toUpperCase() + user.role.slice(1)}</span>
+                    </div>
+                    <div class="col-md-8">
+                        <table class="table table-borderless">
+                            <tr><td><strong>Username:</strong></td><td>${user.username}</td></tr>
+                            <tr><td><strong>Email:</strong></td><td>${user.email}</td></tr>
+                            <tr><td><strong>Phone:</strong></td><td>${user.phone || 'No phone'}</td></tr>
+                            <tr><td><strong>Joined:</strong></td><td>${user.date_joined}</td></tr>
+                            <tr><td><strong>Last Login:</strong></td><td>${user.last_login || 'Never'}</td></tr>
+                            <tr><td><strong>Status:</strong></td><td><span class="badge bg-${user.is_active ? 'success' : 'danger'}">${user.is_active ? 'Active' : 'Inactive'}</span></td></tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(() => {
+            userDetailsContent.innerHTML = `<div class='alert alert-danger'>Failed to load user details.</div>`;
+        });
+}
+
+function editUser(userId) {
+    currentUserId = userId;
+    const userEditContent = document.getElementById('userEditContent');
+    userEditContent.innerHTML = `
+        <div class="text-center py-4">
+            <i class="fas fa-spinner fa-spin fa-2x text-primary"></i>
+            <p class="mt-2">Loading user edit form...</p>
+        </div>
+    `;
+    new bootstrap.Modal(document.getElementById('userEditModal')).show();
+    fetch(`/admin-panel/api/users/${userId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                userEditContent.innerHTML = `<div class='alert alert-danger'>${data.error}</div>`;
+                return;
+            }
+            const user = data.user;
+            userEditContent.innerHTML = `
+                <form id="userEditForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" name="first_name" value="${user.full_name.split(' ')[0] || ''}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" name="last_name" value="${user.full_name.split(' ')[1] || ''}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" value="${user.email}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone</label>
+                            <input type="text" class="form-control" name="phone" value="${user.phone || ''}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">User Type</label>
+                            <select class="form-control" name="role">
+                                <option value="customer" ${user.role === 'customer' ? 'selected' : ''}>Customer</option>
+                                <option value="worker" ${user.role === 'worker' ? 'selected' : ''}>Worker</option>
+                                <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-control" name="is_active">
+                                <option value="true" ${user.is_active ? 'selected' : ''}>Active</option>
+                                <option value="false" ${!user.is_active ? 'selected' : ''}>Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            `;
+        })
+        .catch(() => {
+            userEditContent.innerHTML = `<div class='alert alert-danger'>Failed to load user info.</div>`;
+        });
+}
+
+function saveUserChanges() {
+    const form = document.getElementById('userEditForm');
+    if (!form || !currentUserId) return;
+    const formData = new FormData(form);
+    const data = {
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        email: formData.get('email'),
+        phone: formData.get('phone'),
+        role: formData.get('role'),
+        is_active: formData.get('is_active') === 'true',
+    };
+    fetch(`/admin-panel/api/users/${currentUserId}/edit/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            AdminDashboard.showSuccess('User updated successfully!');
+            bootstrap.Modal.getInstance(document.getElementById('userEditModal')).hide();
+            setTimeout(() => { location.reload(); }, 1000);
+        } else {
+            AdminDashboard.showError(data.error || 'Failed to update user.');
+        }
+    })
+    .catch(() => {
+        AdminDashboard.showError('Failed to update user.');
+    });
+}
+
+function toggleUserStatus(userId) {
+    AdminDashboard.confirmAction('Are you sure you want to toggle this user\'s status?', () => {
+        fetch(`/admin-panel/api/users/${userId}/toggle-status/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                AdminDashboard.showSuccess('User status updated successfully');
+                setTimeout(() => { location.reload(); }, 1000);
+            } else {
+                AdminDashboard.showError(data.error || 'Failed to update status.');
+            }
+        })
+        .catch(() => {
+            AdminDashboard.showError('Failed to update status.');
+        });
+    });
+}
+
+function createUser() {
+    // Show a modal form for user creation
+    const userEditContent = document.getElementById('userEditContent');
+    userEditContent.innerHTML = `
+        <form id="userCreateForm">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="form-control" name="username" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" name="email" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" name="password" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">First Name</label>
+                    <input type="text" class="form-control" name="first_name">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Last Name</label>
+                    <input type="text" class="form-control" name="last_name">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Phone</label>
+                    <input type="text" class="form-control" name="phone">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">User Type</label>
+                    <select class="form-control" name="role" required>
+                        <option value="customer">Customer</option>
+                        <option value="worker">Worker</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Status</label>
+                    <select class="form-control" name="is_active">
+                        <option value="true" selected>Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    `;
+    new bootstrap.Modal(document.getElementById('userEditModal')).show();
+    // Change save button to create
+    const saveBtn = document.querySelector('#userEditModal .btn-primary');
+    if (saveBtn) {
+        saveBtn.textContent = 'Create User';
+        saveBtn.onclick = saveNewUser;
+    }
+}
+
+function saveNewUser() {
+    const form = document.getElementById('userCreateForm');
+    if (!form) return;
+    const formData = new FormData(form);
+    const data = {
+        username: formData.get('username'),
+        email: formData.get('email'),
+        password: formData.get('password'),
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        phone: formData.get('phone'),
+        role: formData.get('role'),
+        is_active: formData.get('is_active') === 'true',
+    };
+    fetch('/admin-panel/api/users/create/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            AdminDashboard.showSuccess('User created successfully!');
+            bootstrap.Modal.getInstance(document.getElementById('userEditModal')).hide();
+            setTimeout(() => { location.reload(); }, 1000);
+        } else {
+            AdminDashboard.showError(data.error || 'Failed to create user.');
+        }
+    })
+    .catch(() => {
+        AdminDashboard.showError('Failed to create user.');
+    });
+}
+
+function exportUsers() {
+    AdminDashboard.showInfo('Exporting users...');
+}
+
+function bulkActions() {
+    const selectedUsers = document.querySelectorAll('.user-checkbox:checked');
+    if (selectedUsers.length === 0) {
+        AdminDashboard.showWarning('Please select at least one user');
+        return;
+    }
+    AdminDashboard.showInfo(`${selectedUsers.length} users selected. Bulk actions will be implemented.`);
+}
+
+function editCurrentUser() {
+    if (currentUserId) {
+        bootstrap.Modal.getInstance(document.getElementById('userDetailsModal')).hide();
+        editUser(currentUserId);
+    }
+}
+</script>
+{% endblock %}
